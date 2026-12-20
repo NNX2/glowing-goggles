@@ -12,20 +12,20 @@ local FULL = 99
 
 local Metrics = {
 	Pad = 10, Gap = 6, SectionGap = 10,
-	Radius = 4, SmallRadius = 2, CardRadius = 6, PillRadius = 6, PopupRadius = 6, FloatRadius = 7, WindowRadius = 8,
-	WindowW = 586, WindowH = 466, MinWindowW = 520, MinWindowH = 380, SidebarW = 141, ContentX = 142, ColumnW = 207,
-	TabW = 121, TabH = 28, TabPitch = 32, CategoryToTab = 25, TabToCategory = 25, FirstCategory = 10, SearchH = 28,
-	Row = 16, HeaderH = 24, HeaderDescH = 42,
-	DividerH = 9, SliderH = 33, DropdownH = 47, InputH = 26, ButtonH = 28, ListRowH = 24,
-	ToggleW = 28, ToggleH = 16, ToggleKnob = 10, Knob = 11, PickerKnob = 8, TrackH = 9, TrackY = 24, TrackInset = 5,
-	ChipH = 16, ValueChipH = 17, Swatch = 14, ChipGap = 2,
+	Radius = 4, SmallRadius = 2, CardRadius = 5, PillRadius = 4, PopupRadius = 5, FloatRadius = 6, WindowRadius = 7,
+	WindowW = 580, WindowH = 510, MinWindowW = 500, MinWindowH = 380, HeaderBarH = 40, FooterH = 26,
+	TabH = 40,
+	Row = 18, HeaderH = 28, HeaderDescH = 42,
+	DividerH = 9, SliderH = 32, DropdownH = 46, InputH = 26, ButtonH = 26, ListRowH = 24,
+	ToggleBox = 14, Knob = 9, PickerKnob = 8, TrackH = 4, TrackY = 22, TrackInset = 4,
+	ChipH = 17, ValueChipH = 16, Swatch = 22, SwatchH = 13, ChipGap = 4,
 }
 
 local Themes = {
 	Krypton = {
-		Background = RGB(20, 22, 28), Tab = RGB(14, 15, 20), Outline = RGB(44, 48, 62), Inline = RGB(25, 27, 35),
-		Text = RGB(238, 241, 248), InactiveText = RGB(128, 134, 154), Accent = RGB(114, 137, 255), Element = RGB(33, 36, 46),
-		Gradient = RGB(182, 190, 212), Shadow = RGB(0, 0, 0), HoveredElement = RGB(46, 50, 64),
+		Background = RGB(22, 22, 24), Tab = RGB(17, 17, 19), Outline = RGB(42, 42, 48), Inline = RGB(25, 25, 28),
+		Text = RGB(228, 228, 234), InactiveText = RGB(128, 128, 136), Accent = RGB(217, 152, 158), Element = RGB(20, 20, 23),
+		Gradient = RGB(220, 220, 225), Shadow = RGB(0, 0, 0), HoveredElement = RGB(34, 34, 39),
 	},
 	Afterglow = {
 		Background = RGB(34, 28, 25), Tab = RGB(30, 23, 20), Outline = RGB(60, 46, 38), Inline = RGB(42, 33, 29),
@@ -383,7 +383,7 @@ local function label(parent, o)
 	local x = o.X or 0
 	return new("TextLabel", {
 		Fg = o.Fg or "Text", Text = o.Text or "", TextSize = size, Weight = o.Weight, TextTruncate = o.Truncate,
-		TextTransparency = o.TextTransparency, ZIndex = o.ZIndex,
+		TextTransparency = o.TextTransparency, TextXAlignment = o.TextXAlignment, ZIndex = o.ZIndex,
 		Position = Offset(x, (o.Y or 0) + capOffset(rowH, size)),
 		Size = o.W and Offset(o.W, rowH) or Dim2(1, -x - (o.Right or 0), 0, rowH),
 	}, parent)
@@ -858,7 +858,7 @@ end
 
 function Column:ClampScroll()
 
-	self.Target = math.clamp(self.Target, 0, math.max(0, self.ContentH - (self.Tab.Window.Height - Metrics.Pad * 2)))
+	self.Target = math.clamp(self.Target, 0, math.max(0, self.ContentH - (self.Tab.Window.Height - (Metrics.HeaderBarH + Metrics.FooterH + 6 + Metrics.Pad * 2))))
 end
 
 function Column:ScrollTo(y)
@@ -868,7 +868,7 @@ function Column:ScrollTo(y)
 end
 
 function Section:Layout(animated)
-	local y, any = Metrics.Pad, false
+	local y, any = 4, false
 	for _, item in self.Items do
 		if item.Visible then
 			item.Y, any = y, true
@@ -877,9 +877,11 @@ function Section:Layout(animated)
 		end
 	end
 	if any then y -= Metrics.Gap end
-	self.CardH = y + Metrics.Pad
-	self.TotalH = self.HeaderH + self.CardH
-	place(self.Card, "Size", Dim2(1, -2, 0, self.CardH - 2), animated)
+	local bodyH = y + Metrics.Pad
+	self.Body.Visible = not self.Collapsed
+	self.CardH = self.Collapsed and (self.HeaderH + 4) or (self.HeaderH + bodyH)
+	self.TotalH = self.CardH
+	place(self.Card, "Size", Dim2(1, -2, 0, self.CardH), animated)
 	if not self.Dragging then place(self.Root, "Size", Dim2(1, 0, 0, self.TotalH), animated) end
 	if self.Column then self.Column:Layout(animated) end
 end
@@ -907,7 +909,10 @@ local function layoutSlots(item)
 		slot.Frame.Position = Dim2(1, -x - 1, 0, floor((Metrics.Row - slot.Height) / 2) + 1)
 		x += slot.Width
 	end
-	if item.Label then item.Label.Size = Dim2(1, -(x + Metrics.Gap), 0, Metrics.Row) end
+	if item.Label then
+		local lx = item.Label.Position.X.Offset
+		item.Label.Size = Dim2(1, -(lx + x + (x > 0 and Metrics.Gap or 0)), 0, Metrics.Row)
+	end
 end
 
 local function addSlot(item, frame, width, height, gap)
@@ -924,7 +929,7 @@ local function attachKeybind(section, item, options)
 		Key = options.Key, Mode = options.Mode or "Toggle", Listening = false,
 		OnPress = options.OnPress, OnRelease = options.OnRelease, Name = options.Name,
 	}
-	local chip, text = makeChip(item.Frame, keyName(object.Key))
+	local chip, text = makeChip(item.Frame, object.Key and ("key: " .. keyName(object.Key)) or "-")
 	local button = new("TextButton", { Size = Dim2(1, 0, 1, 0), ZIndex = 2 }, chip)
 	local slot = addSlot(item, chip, 18, Metrics.ChipH, Metrics.Gap + 2)
 	fitChip(chip, text, 18, function(width)
@@ -937,7 +942,8 @@ local function attachKeybind(section, item, options)
 		return Current.InactiveText
 	end)
 	function object.Refresh()
-		setText(text, object.Listening and "..." or keyName(object.Key))
+		local labelStr = object.Listening and "..." or (object.Key and ("key: " .. keyName(object.Key)) or "-")
+		setText(text, labelStr)
 		refresh(text)
 		if object.OnKeyChanged then object.OnKeyChanged() end
 	end
@@ -963,10 +969,10 @@ local function attachColor(section, item, options)
 		Callback = options.Callback, Flag = options.Flag,
 	}
 	local swatch = new("TextButton", {
-		Size = Offset(Metrics.Swatch - 2, Metrics.Swatch - 2), Radius = Metrics.Radius, BackgroundTransparency = 0,
+		Size = Offset(Metrics.Swatch - 2, Metrics.SwatchH - 2), Radius = Metrics.SmallRadius + 1, BackgroundTransparency = 0,
 		BackgroundColor3 = color.Value, Border = "Outline",
 	}, item.Frame)
-	addSlot(item, swatch, Metrics.Swatch, Metrics.Swatch, Metrics.Gap + 2)
+	addSlot(item, swatch, Metrics.Swatch, Metrics.SwatchH, Metrics.Gap)
 	color.Swatch = swatch
 	function color:Set(value, alpha, silent)
 		color.Value = value
@@ -1022,32 +1028,28 @@ function Section:Toggle(options)
 	local win, name = self.Window, options.Name
 	local item = self:_item(Metrics.Row, "Toggle", name)
 	local toggle = { Value = options.Default == true, Item = item, Callback = options.Callback }
-	local hit = new("TextButton", { Position = Offset(0, -3), Size = Dim2(1, 0, 1, 6) }, item.Frame)
+	local hit = new("TextButton", { Position = Offset(0, -2), Size = Dim2(1, 0, 1, 4) }, item.Frame)
 	local hovering = false
+	local boxSize = Metrics.ToggleBox - 2
+	local box = new("Frame", {
+		Bg = function() return toggle.Value and Current.Accent or (hovering and Current.HoveredElement or Current.Element) end,
+		Position = Offset(1, floor((Metrics.Row - boxSize) / 2)),
+		Size = Offset(boxSize, boxSize), Radius = Metrics.SmallRadius + 1,
+	}, item.Frame)
+	local boxStroke = new("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Thickness = 1 }, box)
+	bind(boxStroke, "Color", function() return toggle.Value and Current.Accent or Current.Outline end)
 	local text = label(item.Frame, {
-		Text = name, Truncate = Enum.TextTruncate.AtEnd,
+		Text = name, X = Metrics.ToggleBox + 7, Truncate = Enum.TextTruncate.AtEnd,
 		Fg = function()
 			if toggle.Value then return Current.Text end
-			return hovering and Current.InactiveText:Lerp(Current.Text, 0.45) or Current.InactiveText
+			return hovering and Current.InactiveText:Lerp(Current.Text, 0.5) or Current.InactiveText
 		end,
 	})
 	item.Label = text
-	local track = new("Frame", {
-		Bg = function() return toggle.Value and Current.Accent or Current.Element end,
-		Size = Offset(Metrics.ToggleW - 2, Metrics.ToggleH - 2), Radius = FULL, Border = "Outline",
-	}, item.Frame)
-	addGradient(track)
-	local knob = new("Frame", {
-		Bg = function() return toggle.Value and Current.Text or Current.InactiveText end,
-		Size = Offset(Metrics.ToggleKnob, Metrics.ToggleKnob), Radius = FULL,
-	}, track)
-	addSlot(item, track, Metrics.ToggleW, Metrics.ToggleH, 0)
 
 	local function render(animated)
-		local x = toggle.Value and Metrics.ToggleW - 2 - Metrics.ToggleKnob - 2 or 2
-		place(knob, "Position", Offset(x, 2), animated, "Knob")
 		local preset = animated and "Fast" or false
-		refresh(track, preset); refresh(knob, preset); refresh(text, preset)
+		refresh(box, preset); refresh(boxStroke, preset); refresh(text, preset)
 	end
 	local function syncHotkey()
 		if toggle.Keybind then win:SetHotkeyActive(toggle.Keybind, toggle.Value) end
@@ -1064,10 +1066,10 @@ function Section:Toggle(options)
 
 	hoverable(hit, function()
 		hovering = true
-		refresh(text)
+		refresh(text); refresh(box)
 	end, function()
 		hovering = false
-		refresh(text)
+		refresh(text); refresh(box)
 	end)
 	hit.MouseButton1Click:Connect(function() toggle:Set(not toggle.Value) end)
 
@@ -1160,18 +1162,16 @@ end
 
 local function makeTrack(parent)
 	local track = new("Frame", {
-		Bg = "Element", Position = Offset(1, Metrics.TrackY + 1), Size = Dim2(1, -2, 0, Metrics.TrackH - 2),
-		Radius = FULL, Border = "Outline",
+		Bg = "HoveredElement", Position = Offset(1, Metrics.TrackY), Size = Dim2(1, -2, 0, Metrics.TrackH),
+		Radius = FULL,
 	}, parent)
-	addGradient(track)
 	local fill = new("Frame", { Name = "Fill", Bg = "Accent", Radius = FULL, Size = Dim2(0, 0, 1, 0) }, track)
-	addGradient(fill)
-	local hit = new("TextButton", { Position = Offset(-4, Metrics.Row), Size = Dim2(1, 8, 0, Metrics.Row + 1), ZIndex = 4 }, parent)
+	local hit = new("TextButton", { Position = Offset(-4, Metrics.Row - 2), Size = Dim2(1, 8, 0, Metrics.Row + 2), ZIndex = 4 }, parent)
 	return track, fill, hit
 end
 
 local function makeKnob(track)
-	return new("Frame", { Name = "Knob", Bg = "Text", Size = Offset(Metrics.Knob, Metrics.Knob), Radius = FULL, Border = "Background", ZIndex = 3 }, track)
+	return new("Frame", { Name = "Knob", Bg = "Accent", Size = Offset(Metrics.Knob, Metrics.Knob), Radius = FULL, ZIndex = 3 }, track)
 end
 
 local function knobPixels(alpha, width)
@@ -1179,7 +1179,7 @@ local function knobPixels(alpha, width)
 end
 
 local function placeKnob(knob, pixels, animated)
-	place(knob, "Position", Offset(pixels - floor(Metrics.Knob / 2), floor((Metrics.TrackH - 2 - Metrics.Knob) / 2)), animated, "Follow")
+	place(knob, "Position", Offset(pixels - floor(Metrics.Knob / 2), floor((Metrics.TrackH - Metrics.Knob) / 2)), animated, "Follow")
 end
 
 local function alphaAt(track, point)
@@ -1193,9 +1193,40 @@ function Section:Slider(options)
 	local minimum, maximum = options.Min or 0, options.Max or 100
 	local decimals, suffix = options.Decimals or 0, options.Suffix or ""
 	local slider = { Value = minimum, Item = item, Callback = options.Callback }
-	local chip, chipText = makeChip(item.Frame, "", true, Metrics.ValueChipH)
-	chip.Position = Dim2(1, -1, 0, 0)
-	local apply, fit = fitChip(chip, chipText, 24, function(width) caption.Size = Dim2(1, -(width + Metrics.Gap), 0, Metrics.Row) end)
+	local valHolder = new("Frame", { Position = Offset(0, 0), Size = Offset(30, Metrics.Row) }, item.Frame)
+	local chipText = label(valHolder, { Fg = "InactiveText", Text = "", TextSize = 11, RowH = Metrics.Row, W = 60 })
+	local function placeInline()
+		local capW = math.ceil(caption.TextBounds.X)
+		local valW = math.max(16, math.ceil(chipText.TextBounds.X))
+		caption.Size = Offset(capW + 2, Metrics.Row)
+		valHolder.Position = Offset(capW + 7, 0)
+		valHolder.Size = Offset(valW + 4, Metrics.Row)
+		chipText.Size = Offset(valW + 4, Metrics.Row)
+	end
+	caption:GetPropertyChangedSignal("TextBounds"):Connect(placeInline)
+	chipText:GetPropertyChangedSignal("TextBounds"):Connect(placeInline)
+	local valHit = new("TextButton", { Size = Dim2(1, 0, 1, 0), ZIndex = 2 }, valHolder)
+	local valBox = new("TextBox", {
+		Fg = "Text", TextSize = 11, Visible = false, ZIndex = 3, ClearTextOnFocus = false,
+		Position = Offset(0, capOffset(Metrics.Row, 11)), Size = Offset(48, Metrics.Row),
+	}, valHolder)
+	local editingVal = false
+	valHit.MouseButton1Click:Connect(function()
+		editingVal = true
+		valBox.Text = formatNumber(slider.Value, decimals)
+		chipText.Visible, valBox.Visible = false, true
+		valBox:CaptureFocus()
+		valBox.CursorPosition = #valBox.Text + 1
+		valBox.SelectionStart = 1
+	end)
+	valBox.FocusLost:Connect(function()
+		if not editingVal then return end
+		editingVal = false
+		local num = tonumber(string.match(valBox.Text, "%-?%d*%.?%d+") or "")
+		valBox.Visible, chipText.Visible = false, true
+		if num then slider:Set(num) end
+		placeInline()
+	end)
 	local track, fill, hit = makeTrack(item.Frame)
 	local knob = makeKnob(track)
 
@@ -1215,7 +1246,7 @@ function Section:Slider(options)
 		if changed and not silent then fire(slider.Callback, value) end
 	end
 
-	makeEditable(chip, chipText, function() return formatNumber(slider.Value, decimals) end, function(number) slider:Set(number) end, apply, fit)
+	placeInline()
 
 	local function fromMouse(point)
 		slider:Set(minimum + (maximum - minimum) * alphaAt(track, point))
@@ -1327,7 +1358,7 @@ local function buildDropdown(win, parent, options)
 	local stroke = new("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Thickness = 1 }, input)
 	bind(stroke, "Color", function() return dropdown.Open and Current.Accent or Current.Outline end)
 	local value = label(input, { Fg = "InactiveText", TextSize = 13, X = 7, RowH = Metrics.InputH - 2, Right = 28, Truncate = Enum.TextTruncate.AtEnd })
-	makeIcon(input, "layout", 14, "InactiveText", "Element", { AnchorPoint = Vec2(1, 0), Position = Dim2(1, -5, 0, 5) })
+	makeIcon(input, "chevron-down", 13, "InactiveText", "Element", { AnchorPoint = Vec2(1, 0), Position = Dim2(1, -6, 0, 6) })
 
 	local panel = new("TextButton", { Bg = "Background", BackgroundTransparency = 1, Radius = Metrics.Radius, Visible = false, Size = Offset(10, 0) }, win.Dropdowns)
 	local panelStroke = new("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Thickness = 1, Transparency = 1 }, panel)
@@ -1727,30 +1758,47 @@ function Tab:Section(options)
 	local column = self.Columns[options.Side or 1]
 	local headerH = options.Description and Metrics.HeaderDescH or Metrics.HeaderH
 	local root = new("Frame", { Name = options.Name, Size = Dim2(1, 0, 0, headerH) }, column.Scroll)
-	local header = new("TextButton", { Size = Dim2(1, 0, 0, headerH - 8) }, root)
-	local hovering = false
-	local iconColor = function() return hovering and Current.Accent or Current.InactiveText:Lerp(Current.Accent, 0.55) end
-	local titleColor = function() return hovering and Current.Text or Current.InactiveText:Lerp(Current.Text, 0.72) end
-	local icon = makeIcon(header, options.Icon or "cube", 16, iconColor, "Tab")
-	local title = label(header, { Text = options.Name, X = 27, Fg = titleColor, Truncate = Enum.TextTruncate.AtEnd })
-	if options.Description then
-		label(header, { Fg = "InactiveText", Text = options.Description, TextSize = 11, RowH = 14, Y = 18, Truncate = Enum.TextTruncate.AtEnd })
-	end
 	local section
 	local card = new("Frame", {
-		Bg = "Inline", Active = true, Position = Offset(1, headerH + 1), Size = Dim2(1, -2, 0, 0),
-		Radius = Metrics.CardRadius,
+		Bg = "Inline", Active = true, Position = Offset(1, 0), Size = Dim2(1, -2, 0, headerH),
+		Radius = Metrics.CardRadius, ClipsDescendants = true,
 	}, root)
 	local stroke = new("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Thickness = 1 }, card)
 	bind(stroke, "Color", function() return section and section.Dragging and Current.Accent or Current.Outline end)
-	local body = new("Frame", { Position = Offset(Metrics.Pad - 1, -1), Size = Dim2(1, -(Metrics.Pad - 1) * 2, 1, 2) }, card)
+	local header = new("TextButton", { Size = Dim2(1, 0, 0, headerH) }, card)
+	local hovering = false
+	local titleColor = function() return hovering and Current.Accent or Current.Text end
+	local chevColor = function() return hovering and Current.Text or Current.InactiveText end
+	local title = label(header, { Text = options.Name, X = Metrics.Pad, Y = 7, RowH = 16, TextSize = 13, Weight = Enum.FontWeight.Medium, Fg = titleColor, Truncate = Enum.TextTruncate.AtEnd })
+	local chev = makeIcon(header, "chevron-down", 12, chevColor, "Inline", { Position = Offset(Metrics.Pad, 9) })
+	local function fitHeader()
+		local w = math.ceil(title.TextBounds.X)
+		chev.Root.Position = Offset(Metrics.Pad + w + 5, 9)
+	end
+	title:GetPropertyChangedSignal("TextBounds"):Connect(fitHeader)
+	fitHeader()
+	local chevHit = new("TextButton", { Size = Offset(24, 24), Position = Offset(Metrics.Pad, 4), ZIndex = 3 }, header)
+	local function syncChevPos()
+		chevHit.Position = Offset(Metrics.Pad + math.ceil(title.TextBounds.X), 3)
+	end
+	title:GetPropertyChangedSignal("TextBounds"):Connect(syncChevPos)
+	syncChevPos()
+	if options.Description then
+		label(header, { Fg = "InactiveText", Text = options.Description, TextSize = 11, X = Metrics.Pad, RowH = 14, Y = 24, Right = Metrics.Pad, Truncate = Enum.TextTruncate.AtEnd })
+	end
+	local body = new("Frame", { Position = Offset(Metrics.Pad, headerH), Size = Dim2(1, -Metrics.Pad * 2, 1, -headerH) }, card)
 	section = setmetatable({
 		Window = win, Tab = self, Column = column, Name = options.Name, Root = root, Card = card, Body = body,
-		Items = {}, HeaderH = headerH, TotalH = headerH, CardH = 0, Y = 0, Dragging = false, Dropping = false, Title = title,
+		Items = {}, HeaderH = headerH, TotalH = headerH, CardH = headerH, Y = 0, Dragging = false, Dropping = false, Collapsed = false, Title = title,
 	}, Section)
 	table.insert(column.Sections, section)
 	table.insert(win.Sections, section)
-	hoverable(header, function() hovering = true; icon.Update(); refresh(title) end, function() hovering = false; icon.Update(); refresh(title) end)
+	hoverable(header, function() hovering = true; chev.Update(); refresh(title) end, function() hovering = false; chev.Update(); refresh(title) end)
+	chevHit.MouseButton1Click:Connect(function()
+		section.Collapsed = not section.Collapsed
+		animate(chev.Root, "Rotation", section.Collapsed and -90 or 0, "Fast")
+		section:Layout(true)
+	end)
 	header.MouseButton1Down:Connect(function() section:_beginDrag() end)
 	section:Layout(false)
 	return section
@@ -1769,46 +1817,73 @@ local function guiParent(screen)
 	end
 end
 
-function Window:_updateSidebarCanvas()
+function Window:_layoutTopBar()
+	local x = 0
+	for _, entry in self.NavItems do
+		if entry.Kind == "Category" then
+			if x > 0 then
+				x += 4
+				entry.Sep.Visible = true
+				entry.Sep.Position = Offset(x, 14)
+				x += 7
+			elseif entry.Sep then
+				entry.Sep.Visible = false
+			end
+			if entry.Icon then
+				entry.Icon.Root.Position = Offset(x, 14)
+				x += 15
+			end
+		else
+			local tab = entry.Tab
+			local textW = math.ceil(tab.Label.TextBounds.X)
+			local padX = 6
+			local iconW = tab.HasIcon and 16 or 0
+			local w = padX * 2 + iconW + textW
+			tab.X = x
+			tab.W = w
+			tab.Button.Position = Offset(x, 0)
+			tab.Button.Size = Offset(w, Metrics.TabH)
+			tab.Label.Size = Offset(textW + 2, Metrics.TabH)
+			x += w + 6
+		end
+	end
 	if self.TabScroll then
-		self.TabScroll.CanvasSize = Offset(0, self.SidebarY + Metrics.TabH / 2 + Metrics.Pad)
+		self.TabScroll.CanvasSize = Offset(math.max(0, x - 4), 0)
+	end
+	if self.CurrentTab and self.Indicator then
+		snap(self.Indicator, "Position", Offset(self.CurrentTab.X + 4, Metrics.TabH - 2))
+		snap(self.Indicator, "Size", Offset(math.max(12, self.CurrentTab.W - 8), 1))
 	end
 end
 
 function Window:Category(nameOrOptions, iconOpt)
-	local name = type(nameOrOptions) == "table" and (nameOrOptions.Name or "") or tostring(nameOrOptions or "")
 	local iconName = type(nameOrOptions) == "table" and nameOrOptions.Icon or iconOpt
 	if iconName == nil then iconName = "layers" end
-	local y = self.SidebarY + (self.SidebarHasTabs and Metrics.TabToCategory or 0)
-	local container = self.TabScroll or self.Sidebar
-	local textX = Metrics.Pad
+	local sep = new("Frame", { Bg = "Outline", Size = Offset(1, 12) }, self.TabScroll)
+	local icon = nil
 	if iconName ~= false then
-		makeIcon(container, iconName, 11, "InactiveText", "Background", { Position = Offset(Metrics.Pad, y - 5) })
-		textX = Metrics.Pad + 15
+		icon = makeIcon(self.TabScroll, iconName, 11, "InactiveText", "Background")
 	end
-	label(container, { Fg = "InactiveText", Text = name, TextSize = 9, X = textX, RowH = 12, Y = y - 6, W = Metrics.TabW - (textX - Metrics.Pad) })
-	self.SidebarY = y
-	self.SidebarAfterCategory = true
-	self:_updateSidebarCanvas()
+	table.insert(self.NavItems, { Kind = "Category", Sep = sep, Icon = icon })
+	self:_layoutTopBar()
 end
 
 function Window:Tab(options)
-	local y = self.SidebarY + (self.SidebarAfterCategory and Metrics.CategoryToTab or Metrics.TabPitch)
-	self.SidebarAfterCategory, self.SidebarHasTabs = false, true
-	self.SidebarY = y
-	self:_updateSidebarCanvas()
-
-	local tab = setmetatable({ Window = self, Name = options.Name, Y = y - Metrics.TabH / 2 }, Tab)
-	local button = new("TextButton", { Position = Offset(Metrics.Pad, tab.Y), Size = Offset(Metrics.TabW, Metrics.TabH), ZIndex = 2 }, self.TabScroll or self.Sidebar)
+	local tab = setmetatable({ Window = self, Name = options.Name, X = 0, W = 50, HasIcon = false }, Tab)
+	local button = new("TextButton", { Position = Offset(0, 0), Size = Offset(50, Metrics.TabH), ZIndex = 2 }, self.TabScroll)
 	tab.Button = button
 	local hovering = false
 	local isActive = function() return self.CurrentTab == tab end
-	local color = function() return (isActive() or hovering) and Current.Text or Current.InactiveText end
-	local iconColor = function() return isActive() and Current.Accent or color() end
-	local hole = function() return isActive() and Current.Inline or Current.Background end
-	tab.Icon = makeIcon(button, options.Icon or "cube", 16, iconColor, hole, { Position = Offset(9, 6) })
-	tab.Label = label(button, { Text = options.Name, X = 34, TextSize = 13, RowH = Metrics.TabH, Fg = color, Right = 6, Truncate = Enum.TextTruncate.AtEnd })
-	tab.LabelY = tab.Label.Position.Y.Offset
+	local color = function()
+		if isActive() then return Current.Accent end
+		return hovering and Current.Text or Current.InactiveText
+	end
+	local hole = function() return Current.Background end
+	if options.Icon and options.Icon ~= false then
+		tab.HasIcon = true
+		tab.Icon = makeIcon(button, options.Icon, 12, color, hole, { Position = Offset(6, 14) })
+	end
+	tab.Label = label(button, { Text = options.Name, X = tab.HasIcon and 22 or 6, TextSize = 12, RowH = Metrics.TabH, Fg = color, W = 120 })
 
 	tab.Page = new("Frame", { Name = options.Name, Size = Dim2(1, 0, 1, 0), Visible = false }, self.Pages)
 	tab.Columns = {}
@@ -1831,14 +1906,16 @@ function Window:Tab(options)
 	end
 
 	local function paint()
-		tab.Icon.Update()
+		if tab.Icon then tab.Icon.Update() end
 		refresh(tab.Label)
-		animate(tab.Label, "Position", Offset(hovering and not isActive() and 36 or 34, tab.LabelY), "Smooth")
 	end
 	tab.Paint = paint
+	tab.Label:GetPropertyChangedSignal("TextBounds"):Connect(function() self:_layoutTopBar() end)
 	hoverable(button, function() hovering = true; paint() end, function() hovering = false; paint() end)
 	button.MouseButton1Click:Connect(function() self:SelectTab(tab) end)
 	table.insert(self.Tabs, tab)
+	table.insert(self.NavItems, { Kind = "Tab", Tab = tab })
+	self:_layoutTopBar()
 	if not self.CurrentTab then self:SelectTab(tab, true) end
 	return tab
 end
@@ -1855,46 +1932,53 @@ function Window:SelectTab(tab, instant)
 	tab.Page.Visible = true
 	tab.Paint()
 	self.Indicator.Visible = true
-	place(self.Indicator, "Position", Offset(Metrics.Pad + 1, tab.Y + 1), not instant, "Soft")
+	place(self.Indicator, "Position", Offset(tab.X + 4, Metrics.TabH - 2), not instant, "Soft")
+	place(self.Indicator, "Size", Offset(math.max(12, tab.W - 8), 1), not instant, "Soft")
 	if not instant then
 		self.Veil.BackgroundTransparency = 0
 		animate(self.Veil, "BackgroundTransparency", 1, "Soft")
-		tab.Page.Position = Offset(0, 10)
+		tab.Page.Position = Offset(0, 8)
 		animate(tab.Page, "Position", Offset(0, 0), "Soft")
 	end
+end
+
+function Window:_layoutHotkeys()
+	local list = self.HotkeyList
+	if not list then return end
+	for index, key in self.HotkeyOrder do
+		local entry = self.HotkeyEntries[key]
+		if entry then
+			animate(entry.Row, "Position", Offset(0, (index - 1) * 20), "Settle")
+		end
+	end
+	local bodyH = #self.HotkeyOrder > 0 and (#self.HotkeyOrder * 20 + 8) or 0
+	self.HotkeySep.Visible = #self.HotkeyOrder > 0
+	animate(self.HotkeyCard, "Size", Offset(172, 28 + bodyH), "Smooth")
 end
 
 function Window:SetHotkeyActive(object, active)
 	local entry = self.HotkeyEntries[object]
 	local shouldShow = active and object.Key ~= nil
 	if shouldShow and not entry then
-		local frame = new("Frame", { Bg = "Background", Size = Offset(40, 24), Radius = Metrics.FloatRadius, Border = "Outline", Visible = false }, self.Hotkeys)
-		new("Frame", { Bg = "Accent", Position = Offset(1, 5), Size = Offset(2, 14), Radius = Metrics.SmallRadius }, frame)
-		local text = label(frame, { TextSize = 12, X = Metrics.Pad, RowH = 24, Weight = Enum.FontWeight.SemiBold })
-		entry = { Frame = frame, Label = text, Fader = newFader(frame) }
+		local row = new("Frame", { Size = Offset(152, 20) }, self.HotkeyList)
+		local nameLabel = label(row, { Fg = "InactiveText", Text = object.Name or "Key", TextSize = 11, RowH = 20, W = 110, Truncate = Enum.TextTruncate.AtEnd })
+		local keyLabel = label(row, { Fg = "InactiveText", Text = keyName(object.Key), TextSize = 11, RowH = 20, X = 110, W = 42, TextXAlignment = Enum.TextXAlignment.Right })
+		entry = { Row = row, Name = nameLabel, Key = keyLabel }
 		self.HotkeyEntries[object] = entry
 		table.insert(self.HotkeyOrder, object)
-		text:GetPropertyChangedSignal("TextBounds"):Connect(function()
-			frame.Size = Offset(math.ceil(text.TextBounds.X) + Metrics.Pad * 2, 24)
-		end)
-		setText(text, (object.Name or "Key") .. " - " .. keyName(object.Key))
-		frame.Size = Offset(math.ceil(text.TextBounds.X) + Metrics.Pad * 2, 24)
-		frame.Position = Offset(-14, 33 * #self.HotkeyOrder + 1)
-		entry.Fader:Show()
 	elseif entry and shouldShow then
-		setText(entry.Label, (object.Name or "Key") .. " - " .. keyName(object.Key))
+		setText(entry.Name, object.Name or "Key")
+		setText(entry.Key, keyName(object.Key))
 		return
 	elseif entry then
 		self.HotkeyEntries[object] = nil
-		table.remove(self.HotkeyOrder, table.find(self.HotkeyOrder, object))
-		animate(entry.Frame, "Position", Offset(-14, entry.Frame.Position.Y.Offset), "Smooth")
-		entry.Fader:Hide(function() entry.Frame:Destroy() end)
+		local idx = table.find(self.HotkeyOrder, object)
+		if idx then table.remove(self.HotkeyOrder, idx) end
+		entry.Row:Destroy()
 	else
 		return
 	end
-	for index, key in self.HotkeyOrder do
-		animate(self.HotkeyEntries[key].Frame, "Position", Offset(1, 33 * index + 1), "Settle")
-	end
+	self:_layoutHotkeys()
 end
 
 function Window:Notify(options)
@@ -2056,7 +2140,7 @@ end
 
 function Window:_applySize(width, height)
 	self.Width, self.Height = width, height
-	self.ColumnW = (width - Metrics.ContentX - Metrics.Pad * 3) / 2
+	self.ColumnW = (width - 20 - Metrics.Pad * 3) / 2
 	self.Holder.Size = Offset(width, height)
 	for _, tab in self.Tabs do
 		for index, column in tab.Columns do
@@ -2789,15 +2873,18 @@ function Window:_buildWatermark(options)
 end
 
 function Window:_buildHotkeys()
-	local holder = new("Frame", { Size = Offset(200, 300) }, self.Screen)
-	local head = new("Frame", { Bg = "Background", Position = Offset(1, 1), Size = Offset(88, 25), Radius = Metrics.FloatRadius, Border = "Outline", Active = true }, holder)
-	makeIcon(head, "key", 14, "Accent", "Background", { Position = Offset(9, 5) })
-	local text = label(head, { Text = "Hotkeys", TextSize = 12, Weight = Enum.FontWeight.SemiBold, X = 31, RowH = 25 })
-	local function fit() head.Size = Offset(math.ceil(text.TextBounds.X) + 41, 25) end
-	text:GetPropertyChangedSignal("TextBounds"):Connect(fit)
-	fit()
+	local holder = new("Frame", { Size = Offset(172, 160) }, self.Screen)
+	local card = new("Frame", { Bg = "Background", Size = Offset(172, 28), Radius = Metrics.FloatRadius, Border = "Outline", Active = true, ClipsDescendants = true }, holder)
+	addShadow(card, "Large")
+	makeIcon(card, "keyboard", 13, "InactiveText", "Background", { Position = Offset(10, 7) })
+	label(card, { Text = "hotkeys", TextSize = 12, Weight = Enum.FontWeight.Medium, X = 28, RowH = 28 })
+	local sep = new("Frame", { Bg = "Outline", Position = Offset(8, 28), Size = Offset(156, 1), Visible = false }, card)
+	local list = new("Frame", { Position = Offset(10, 33), Size = Offset(152, 200) }, card)
 	self.Hotkeys = holder
-	self:_makeDraggable(head, holder)
+	self.HotkeyCard = card
+	self.HotkeySep = sep
+	self.HotkeyList = list
+	self:_makeDraggable(card, holder)
 end
 
 function Window:_placeOverlays()
@@ -2853,10 +2940,10 @@ function Krypton.new(options)
 	local startSize = options.Size or Vec2(Metrics.WindowW, Metrics.WindowH)
 	local startW, startH = evenClamp(startSize.X, minSize.X, math.huge), evenClamp(startSize.Y, minSize.Y, math.huge)
 	local win = setmetatable({
-		Width = startW, Height = startH, MinSize = minSize, ColumnW = (startW - Metrics.ContentX - Metrics.Pad * 3) / 2,
+		Width = startW, Height = startH, MinSize = minSize, ColumnW = (startW - 20 - Metrics.Pad * 3) / 2,
 		ResizeJobs = {}, ResizeHandles = {},
 		Title = options.Title or "Krypton.wtf", Folder = sanitizePathSegment(options.Folder, "Krypton.wtf"),
-		Tabs = {}, Sections = {}, Columns = {}, Index = {}, Binds = {}, Colors = {}, Flags = {},
+		Tabs = {}, NavItems = {}, Sections = {}, Columns = {}, Index = {}, Binds = {}, Colors = {}, Flags = {},
 		ThemeRows = {}, HotkeyEntries = {}, HotkeyOrder = {}, NotifyStack = {}, Connections = {}, Jobs = {}, Moved = {}, PendingThemeKeys = {}, FlagOwners = {},
 		UnloadCallbacks = {}, Destroyed = false,
 		ThemeClock = 0, SidebarY = Metrics.FirstCategory, SidebarHasTabs = false, SidebarAfterCategory = false,
@@ -2885,56 +2972,60 @@ function Krypton.new(options)
 
 	win.ModalButton = new("TextButton", { Modal = win.UseModal, Visible = false, Size = Offset(1, 1) }, holder)
 
-	local sidebar = new("Frame", { Size = Dim2(0, Metrics.SidebarW, 1, 0) }, root)
-	win.Sidebar = sidebar
+	local topbar = new("Frame", { Name = "TopBar", Size = Dim2(1, 0, 0, Metrics.HeaderBarH) }, root)
+	win.TopBar = topbar
 	local brandBase, brandSuffix = string.match(win.Title, "^(.-)(%.wtf)$")
-	if brandBase and brandBase ~= "" then
-		local titlePart = label(sidebar, { Text = brandBase, TextSize = 16, Weight = Enum.FontWeight.Bold, Y = 10, RowH = 28, W = Metrics.SidebarW })
-		local suffixPart = label(sidebar, { Fg = "Accent", Text = brandSuffix, TextSize = 16, Weight = Enum.FontWeight.Bold, Y = 10, RowH = 28, W = Metrics.SidebarW })
-		local titleY = titlePart.Position.Y.Offset
-		local function fitTitle()
-			local w1, w2 = math.ceil(titlePart.TextBounds.X), math.ceil(suffixPart.TextBounds.X)
-			local startX = floor((Metrics.SidebarW - (w1 + w2)) / 2)
-			titlePart.Size = Offset(w1 + 2, 28)
-			suffixPart.Size = Offset(w2 + 2, 28)
-			titlePart.Position = Offset(startX, titleY)
-			suffixPart.Position = Offset(startX + w1, titleY)
-		end
-		titlePart:GetPropertyChangedSignal("TextBounds"):Connect(fitTitle)
-		suffixPart:GetPropertyChangedSignal("TextBounds"):Connect(fitTitle)
-		fitTitle()
-	else
-		centeredLabel(sidebar, Metrics.SidebarW, { Text = win.Title, TextSize = 16, Weight = Enum.FontWeight.Bold, Y = 10, RowH = 28 })
-	end
-	local sep = new("Frame", { Bg = "Outline", Position = Offset(Metrics.Pad, 43), Size = Offset(Metrics.SidebarW - Metrics.Pad * 2, 1) }, sidebar)
-	new("UIGradient", { Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0), NumberSequenceKeypoint.new(0.8, 0), NumberSequenceKeypoint.new(1, 1),
-	}) }, sep)
-	new("Frame", { Bg = "Accent", Position = Offset(floor((Metrics.SidebarW - 26) / 2), 42), Size = Offset(26, 2), Radius = FULL }, sidebar)
+	local titlePart = label(topbar, { Text = brandBase or win.Title, TextSize = 13, Weight = Enum.FontWeight.SemiBold, X = 14, RowH = Metrics.HeaderBarH, W = 120 })
+	local suffixPart = brandBase and label(topbar, { Fg = "Accent", Text = brandSuffix, TextSize = 13, Weight = Enum.FontWeight.SemiBold, RowH = Metrics.HeaderBarH, W = 60 }) or nil
+	local brandDivider = new("Frame", { Bg = "Outline", Position = Offset(0, 13), Size = Offset(1, 14) }, topbar)
 	local tabScroll = new("ScrollingFrame", {
-		Name = "Tabs", Position = Offset(0, 52), Size = Dim2(1, 0, 1, -(52 + Metrics.SearchH + Metrics.Pad * 2)),
+		Name = "Tabs", Position = Offset(100, 0), Size = Dim2(1, -112, 0, Metrics.HeaderBarH),
 		ScrollBarThickness = 0, CanvasSize = Offset(0, 0), ClipsDescendants = true,
-		ScrollingEnabled = TouchOnly,
-	}, sidebar)
+		ScrollingDirection = Enum.ScrollingDirection.X, ScrollingEnabled = TouchOnly,
+	}, topbar)
 	win.TabScroll = tabScroll
-	win.Indicator = new("Frame", { Bg = "Inline", Size = Offset(Metrics.TabW - 2, Metrics.TabH - 2), Radius = Metrics.PillRadius, Border = "Outline", Visible = false }, tabScroll)
-	new("Frame", { Bg = "Accent", Position = Offset(2, 6), Size = Offset(2, Metrics.TabH - 14), Radius = FULL }, win.Indicator)
-	local searchButton = new("TextButton", {
-		Position = Dim2(0, Metrics.Pad + 1, 1, -(Metrics.Pad + Metrics.SearchH) + 1), Size = Offset(Metrics.TabW - 2, Metrics.SearchH - 2), Radius = Metrics.PillRadius, Border = "Outline", BackgroundTransparency = 0,
-	}, sidebar)
-	interactive(searchButton, "Inline")
-	win.SearchButton = searchButton
-	makeIcon(searchButton, "search", 14, "InactiveText", "Inline", { Position = Offset(6, 6) })
-	win.SearchLabel = label(searchButton, { Fg = "InactiveText", Text = "Search...", X = 30, RowH = Metrics.SearchH - 2, Right = 6 })
-	searchButton.MouseButton1Click:Connect(function() win:OpenSearch() end)
+	win.Indicator = new("Frame", { Bg = "Accent", Position = Offset(0, Metrics.TabH - 2), Size = Offset(24, 1), Visible = false, ZIndex = 3 }, tabScroll)
+	local function fitBrand()
+		local w1 = math.ceil(titlePart.TextBounds.X)
+		local w2 = suffixPart and math.ceil(suffixPart.TextBounds.X) or 0
+		titlePart.Size = Offset(w1 + 1, Metrics.HeaderBarH)
+		if suffixPart then
+			suffixPart.Size = Offset(w2 + 1, Metrics.HeaderBarH)
+			suffixPart.Position = Offset(14 + w1, suffixPart.Position.Y.Offset)
+		end
+		local divX = 14 + w1 + w2 + 12
+		brandDivider.Position = Offset(divX, 13)
+		local tabX = divX + 12
+		tabScroll.Position = Offset(tabX, 0)
+		tabScroll.Size = Dim2(1, -(tabX + 12), 0, Metrics.HeaderBarH)
+	end
+	titlePart:GetPropertyChangedSignal("TextBounds"):Connect(fitBrand)
+	if suffixPart then suffixPart:GetPropertyChangedSignal("TextBounds"):Connect(fitBrand) end
+	fitBrand()
+	new("Frame", { Bg = "Outline", Position = Offset(10, Metrics.HeaderBarH), Size = Dim2(1, -20, 0, 1) }, root)
 
-	new("Frame", { Bg = "Outline", Position = Offset(Metrics.SidebarW, 0), Size = Dim2(0, 1, 1, 0) }, root)
-	local content = new("Frame", { Bg = "Tab", Position = Offset(Metrics.ContentX, 0), Size = Dim2(1, -Metrics.ContentX, 1, 0), Radius = Metrics.WindowRadius }, root)
-	new("Frame", { Name = "CornerPatch", Bg = "Tab", Size = Dim2(0, 12, 1, 0) }, content)
+	local content = new("Frame", {
+		Bg = "Tab", Position = Offset(10, Metrics.HeaderBarH + 6),
+		Size = Dim2(1, -20, 1, -(Metrics.HeaderBarH + 6 + Metrics.FooterH)),
+		Radius = Metrics.CardRadius, Border = "Outline",
+	}, root)
 	win.Pages = new("Frame", {
 		Name = "Pages", Position = Offset(0, Metrics.Pad), Size = Dim2(1, 0, 1, -Metrics.Pad * 2), ClipsDescendants = true,
 	}, content)
 	win.Veil = new("Frame", { Bg = "Tab", BackgroundTransparency = 1, Size = Dim2(1, 0, 1, 0), ZIndex = 5 }, win.Pages)
+
+	local footer = new("Frame", { Name = "Footer", Position = Dim2(0, 0, 1, -Metrics.FooterH), Size = Dim2(1, 0, 0, Metrics.FooterH) }, root)
+	local searchButton = new("TextButton", {
+		Position = Offset(10, 4), Size = Offset(78, 18), Radius = Metrics.PillRadius,
+	}, footer)
+	win.SearchButton = searchButton
+	makeIcon(searchButton, "search", 11, "InactiveText", "Background", { Position = Offset(4, 4) })
+	win.SearchLabel = label(searchButton, { Fg = "InactiveText", Text = "Search...", TextSize = 11, X = 19, RowH = 18, Right = 2 })
+	searchButton.MouseButton1Click:Connect(function() win:OpenSearch() end)
+	label(footer, {
+		Fg = "Accent", Text = options.Build or "Connected", TextSize = 11, Weight = Enum.FontWeight.Medium,
+		Y = 4, RowH = 18, X = 100, Right = 22, TextXAlignment = Enum.TextXAlignment.Right,
+	})
 
 	win.DragLayer = new("Frame", { Name = "Drag", Size = Dim2(1, 0, 1, 0), ZIndex = 30 }, screen)
 	win.Popups = new("Frame", { Name = "Popups", Size = Dim2(1, 0, 1, 0), ZIndex = 40 }, screen)
@@ -3014,8 +3105,8 @@ function Krypton.new(options)
 			dropdown:Toggle(false)
 		end
 		if inside(win.TabScroll, point) then
-			local maxY = math.max(0, win.TabScroll.CanvasSize.Y.Offset - win.TabScroll.AbsoluteSize.Y)
-			win.TabScroll.CanvasPosition = Vec2(0, math.clamp(win.TabScroll.CanvasPosition.Y - input.Position.Z * 40, 0, maxY))
+			local maxX = math.max(0, win.TabScroll.CanvasSize.X.Offset - win.TabScroll.AbsoluteSize.X)
+			win.TabScroll.CanvasPosition = Vec2(math.clamp(win.TabScroll.CanvasPosition.X - input.Position.Z * 40, 0, maxX), 0)
 			return
 		end
 		for _, column in win.CurrentTab.Columns do
