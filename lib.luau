@@ -1,24 +1,22 @@
-
 --!nocheck
 --[[
-	Blossom UI Library (single file)
+	Krypton.wtf UI Library (single file, optimized)
 
-	local Blossom = loadstring(readfile("Blossom.luau"))()      -- executor
-	local Blossom = require(path.to.Blossom)                    -- Studio
+	local Krypton = loadstring(readfile("Krypton.luau"))()      -- executor
+	local Krypton = require(path.to.Krypton)                    -- Studio
 
-	local Window = Blossom.new({ Title = "Blossom", Script = "blossom.lua", Build = "operation one" })
-	Window:Category("Combat")
-	local Rage = Window:Tab({ Name = "Rage", Icon = "target" })
-	local Main = Rage:Section({ Name = "Main", Icon = "robot", Side = 1 })
-	Main:Toggle({ Name = "Enabled", Default = true, Keybind = Enum.KeyCode.C, Callback = print })
+	local Window = Krypton.new({ Title = "Krypton.wtf", Script = "krypton.lua", Build = "release", Folder = "Krypton.wtf" })
+	Window:Category("Combat", "swords") -- Lucide icon (lucide.dev)
+	local Rage = Window:Tab({ Name = "Rage", Icon = "crosshair" })
+	local Main = Rage:Section({ Name = "Main", Icon = "bot", Side = 1 })
+	Main:Toggle({ Name = "Enabled", Default = false, Keybind = Enum.KeyCode.C, Callback = print })
 
 	Elements: Toggle, Slider, RangeSlider, Dropdown, Colorpicker, Keybind, Button,
 	          Textbox, Label, Divider, Listbox.
-	Toggle and Label also accept Keybind = and Color = for inline controls.
-	Every element returns an object with .Value and :Set(value, silent).
+	Every element returns an object with :SetVisible(bool) (plus .Value and :Set where applicable).
 
-	Options for Blossom.new: Title, Script, Build, Theme, MenuKey, Font (a font family string),
-	Size and MinSize (Vector2), Resizable (default true). Window:SetSize(width, height) resizes from code.
+	Options for Krypton.new: Title, Script, Build, Folder, Theme, MenuKey, Font,
+	Size, MinSize, Resizable (default true), Lucide (default true), OnUnload (function).
 ]]
 
 local Players = game:GetService("Players")
@@ -38,7 +36,7 @@ local Metrics = {
 	Pad = 10, Gap = 6, SectionGap = 10,
 	Radius = 3, SmallRadius = 2, CardRadius = 4, PillRadius = 5, PopupRadius = 5, FloatRadius = 6, WindowRadius = 6,
 	WindowW = 586, WindowH = 466, MinWindowW = 520, MinWindowH = 380, SidebarW = 141, ContentX = 142, ColumnW = 207,
-	TabW = 121, TabH = 28, TabPitch = 32, CategoryToTab = 25, TabToCategory = 25, FirstCategory = 56, SearchH = 28,
+	TabW = 121, TabH = 28, TabPitch = 32, CategoryToTab = 25, TabToCategory = 25, FirstCategory = 12, SearchH = 28,
 	Row = 16, HeaderH = 24, HeaderDescH = 40,
 	DividerH = 9, SliderH = 33, DropdownH = 47, InputH = 26, ButtonH = 28, ListRowH = 24,
 	ToggleW = 28, ToggleH = 16, ToggleKnob = 10, Knob = 11, PickerKnob = 8, TrackH = 9, TrackY = 24, TrackInset = 5,
@@ -46,7 +44,7 @@ local Metrics = {
 }
 
 local Themes = {
-	Blossom = {
+	Krypton = {
 		Background = RGB(42, 44, 52), Tab = RGB(48, 50, 58), Outline = RGB(65, 68, 80), Inline = RGB(56, 58, 68),
 		Text = RGB(232, 234, 245), InactiveText = RGB(126, 130, 148), Accent = RGB(113, 159, 226), Element = RGB(54, 57, 68),
 		Gradient = RGB(172, 187, 209), Shadow = RGB(0, 0, 0), HoveredElement = RGB(72, 77, 90),
@@ -69,7 +67,7 @@ local Themes = {
 	Obsidian = {
 		Background = RGB(16, 16, 18), Tab = RGB(12, 11, 14), Outline = RGB(44, 42, 52), Inline = RGB(24, 24, 29),
 		Text = RGB(234, 232, 244), InactiveText = RGB(118, 114, 134), Accent = RGB(159, 109, 255), Element = RGB(24, 23, 31),
-		Gradient = RGB(166, 164, 175), Shadow = RGB(0, 0, 0), HoveredElement = RGB(236, 240, 248),
+		Gradient = RGB(166, 164, 175), Shadow = RGB(0, 0, 0), HoveredElement = RGB(38, 36, 49),
 	},
 	["Sakura Drift"] = {
 		Background = RGB(38, 28, 34), Tab = RGB(32, 23, 29), Outline = RGB(70, 50, 62), Inline = RGB(48, 35, 43),
@@ -94,7 +92,7 @@ local Themes = {
 	Porcelain = {
 		Background = RGB(250, 248, 244), Tab = RGB(236, 234, 230), Outline = RGB(214, 212, 208), Inline = RGB(255, 255, 255),
 		Text = RGB(44, 46, 54), InactiveText = RGB(140, 142, 150), Accent = RGB(133, 176, 255), Element = RGB(255, 255, 255),
-		Gradient = RGB(214, 218, 226), Shadow = RGB(120, 120, 120), HoveredElement = RGB(255, 255, 255),
+		Gradient = RGB(214, 218, 226), Shadow = RGB(120, 120, 120), HoveredElement = RGB(240, 238, 234),
 	},
 	Graphite = {
 		Background = RGB(32, 30, 30), Tab = RGB(40, 40, 40), Outline = RGB(58, 60, 62), Inline = RGB(42, 45, 46),
@@ -102,7 +100,7 @@ local Themes = {
 		Gradient = RGB(190, 190, 190), Shadow = RGB(0, 0, 0), HoveredElement = RGB(67, 70, 72),
 	},
 }
-local ThemeOrder = { "Blossom", "Afterglow", "Frostbite", "Volt", "Obsidian", "Sakura Drift", "Neon Mirage", "Copper Dust", "Abyss", "Porcelain", "Graphite" }
+local ThemeOrder = { "Krypton", "Afterglow", "Frostbite", "Volt", "Obsidian", "Sakura Drift", "Neon Mirage", "Copper Dust", "Abyss", "Porcelain", "Graphite" }
 local ThemeKeys = {
 	{ "Background", "Background" }, { "Tab", "Tab" }, { "Outline", "Outline" }, { "Inline", "Inline" },
 	{ "Text", "Text" }, { "Inactive Text", "InactiveText" }, { "Accent", "Accent" }, { "Element", "Element" },
@@ -122,7 +120,7 @@ local Fonts = {
 local FontOrder = { "Inter", "Builder Sans", "Roboto", "Montserrat", "Source Sans Pro", "Ubuntu", "Nunito", "Arimo" }
 local WeightOrder = { "Regular", "Medium", "SemiBold", "Bold" }
 
-local Current = table.clone(Themes.Blossom)
+local Current = table.clone(Themes.Krypton)
 local Casing = "Normal"
 local FontFamily = INTER
 local BodyWeight = Enum.FontWeight.SemiBold
@@ -553,7 +551,10 @@ local function covered(inst, point)
 	return false
 end
 
+local TouchOnly = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+
 local function hoverable(inst, onEnter, onLeave)
+	if TouchOnly then return end
 	local entered = false
 	local function leave()
 		if not entered then return end
@@ -701,30 +702,70 @@ local Icons = {
 	check = { { "f", 2, 8.4, 6.2, 2, FULL, 45 }, { "f", 5.2, 6.8, 10, 2, FULL, -45 } },
 	layout = { { "f", 0.5, 1, 15, 4.5, 1 }, { "f", 0.5, 6.5, 7, 8.5, 1 }, { "f", 8.5, 6.5, 7, 8.5, 1 } },
 	reset = { { "r", 2.6, 2.6, 10.8, 10.8, FULL, 0, 1.8 }, { "h", 9.5, 0.5, 6, 5.5, 0 }, { "f", 9.2, 1.2, 4.6, 4.6, 0.5, 45 } },
-	logo = (function()
-		local parts = { { "f", 0.6, 0.6, 14.8, 14.8, FULL } }
-		for arm = 0, 2 do
-			for step = 0, 3 do
-				local degrees = arm * 120 + step * 42
-				local angle, radius = math.rad(degrees), 6.3 - step * 1.45
-				local cx, cy = 8 + math.cos(angle) * radius, 8 + math.sin(angle) * radius
-				table.insert(parts, { "h", cx - 2, cy - 0.6, 4, 1.2, FULL, degrees + 118 })
-			end
-		end
-		table.insert(parts, { "h", 7, 7, 2, 2, FULL })
-		return parts
-	end)(),
 }
+
+local LUCIDE_URL = "https://github.com/latte-soft/lucide-roblox/releases/download/0.1.3/lucide-roblox.luau"
+local LucideModule, LucideAttempted = nil, false
+local LucideAliases = {
+	cube = "box",
+	gear = "settings",
+	robot = "bot",
+	reset = "rotate-ccw",
+	layout = "chevrons-up-down",
+}
+
+local function getLucide(allowFetch)
+	if LucideModule then return LucideModule end
+	local env = typeof(getgenv) == "function" and getgenv() or nil
+	if env and env.__KryptonLucide then
+		LucideModule = env.__KryptonLucide
+		LucideAttempted = true
+		return LucideModule
+	end
+	if LucideAttempted or not allowFetch then return nil end
+	LucideAttempted = true
+	local ok, mod = pcall(function()
+		local body = game:HttpGet(LUCIDE_URL)
+		local fn = loadstring(body)
+		return fn and fn() or nil
+	end)
+	if ok and type(mod) == "table" and type(mod.GetAsset) == "function" then
+		LucideModule = mod
+		if env then env.__KryptonLucide = mod end
+	end
+	return LucideModule
+end
+
+local function resolveLucideAsset(name, size)
+	if type(name) ~= "string" or name == "grip" then return nil end
+	local lucide = getLucide(false)
+	if not lucide then return nil end
+	local clean = string.gsub(string.lower(name), "^lucide:", "")
+	clean = LucideAliases[clean] or clean
+	local ok, asset = pcall(lucide.GetAsset, clean, size <= 48 and 48 or 256)
+	if ok and asset then return asset end
+	return nil
+end
 
 local function makeIcon(parent, name, size, color, hole, props)
 	props = props or {}
 	local root = new("Frame", { Name = "Icon", Size = Offset(size, size), Position = props.Position, AnchorPoint = props.AnchorPoint, ZIndex = props.ZIndex }, parent)
 	local icon = { Root = root, Parts = {} }
 	if type(name) == "string" and string.find(name, "rbxasset", 1, true) then
-		local image = new("ImageLabel", { Size = Dim2(1, 0, 1, 0), Image = name }, root)
+		local image = new("ImageLabel", { Size = Dim2(1, 0, 1, 0), Image = name, ScaleType = Enum.ScaleType.Fit }, root)
 		bind(image, "ImageColor3", color)
 		table.insert(icon.Parts, image)
 	else
+		local asset = resolveLucideAsset(name, size)
+		if asset then
+			local image = new("ImageLabel", {
+				Size = Dim2(1, 0, 1, 0), Image = asset.Url,
+				ImageRectSize = asset.ImageRectSize, ImageRectOffset = asset.ImageRectOffset,
+				ScaleType = Enum.ScaleType.Fit,
+			}, root)
+			bind(image, "ImageColor3", color)
+			table.insert(icon.Parts, image)
+		else
 		local scale = size / 16
 		for _, part in Icons[name] or Icons.cube do
 			local kind, x, y, w, h, radius, rotation, thickness = table.unpack(part, 1, 8)
@@ -741,6 +782,7 @@ local function makeIcon(parent, name, size, color, hole, props)
 				bind(frame, "BackgroundColor3", kind == "h" and hole or color)
 				table.insert(icon.Parts, frame)
 			end
+		end
 		end
 	end
 	function icon.Update(preset)
@@ -772,6 +814,11 @@ end
 
 local Window, Tab, Section, Column = {}, {}, {}, {}
 Window.__index, Tab.__index, Section.__index, Column.__index = Window, Tab, Section, Column
+
+local function roundDecimals(value, decimals)
+	local factor = 10 ^ (decimals or 0)
+	return floor(value * factor + 0.5) / factor
+end
 
 local function formatNumber(value, decimals)
 	if decimals and decimals > 0 then return string.format("%." .. decimals .. "f", value) end
@@ -857,11 +904,13 @@ end
 function Column:Layout(animated)
 	local y = 0
 	for _, section in self.Sections do
-		section.Y = y
-		if not section.Dragging and not section.Dropping then
-			place(section.Root, "Position", Offset(0, y), animated, "Settle")
+		if section.Root.Visible then
+			section.Y = y
+			if not section.Dragging and not section.Dropping then
+				place(section.Root, "Position", Offset(0, y), animated, "Settle")
+			end
+			y += section.TotalH + Metrics.SectionGap
 		end
-		y += section.TotalH + Metrics.SectionGap
 	end
 	self.ContentH = math.max(0, y - Metrics.SectionGap)
 	self.Scroll.CanvasSize = Offset(0, self.ContentH)
@@ -907,6 +956,13 @@ function Section:_item(height, kind, name, indexed)
 	if name and indexed ~= false then table.insert(self.Window.Index, item) end
 	self:Layout(false)
 	return item
+end
+
+function Section:SetVisible(visible)
+	visible = visible == true
+	if self.Root.Visible == visible then return end
+	self.Root.Visible = visible
+	if self.Column then self.Column:Layout(true) end
 end
 
 local function layoutSlots(item)
@@ -1000,9 +1056,21 @@ local function addInlineControls(section, item, options, name)
 	return keybind, color
 end
 
+local function attachVisibility(object, item)
+	if not object or not item then return end
+	function object:SetVisible(visible)
+		visible = visible == true
+		if item.Visible == visible then return end
+		item.Visible = visible
+		item.Frame.Visible = visible
+		item.Section:Layout(true)
+	end
+end
+
 -- Every element joins configs automatically under Tab/Section/Name unless NoSave is set.
 local function register(section, object, options, item)
 	local win = section.Window
+	attachVisibility(object, item)
 	win.FlagOwners[item] = object
 	if options.NoSave then return nil end
 	local base = options.Flag or (section.Tab.Name .. "/" .. section.Name .. "/" .. tostring(options.Name or item.Kind))
@@ -1095,6 +1163,7 @@ function Section:Label(options)
 	local text = label(item.Frame, { Text = name, Truncate = Enum.TextTruncate.AtEnd })
 	item.Label = text
 	local object = { Item = item, Instance = text }
+	attachVisibility(object, item)
 	function object:Set(value) setText(text, value) end
 	object.Keybind, object.Color = addInlineControls(self, item, options, name)
 	return object
@@ -1107,9 +1176,36 @@ function Section:Divider()
 end
 
 function Section:Keybind(options)
+	local win = self.Window
 	local item = self:_item(Metrics.Row, "Keybind", options.Name)
 	item.Label = label(item.Frame, { Text = options.Name, Truncate = Enum.TextTruncate.AtEnd })
-	local object = attachKeybind(self, item, { Key = options.Default, Mode = options.Mode, Name = options.Name, OnPress = options.Callback })
+	local active = false
+	local object
+	local function syncHotkey()
+		if options.ShowInHotkeys then win:SetHotkeyActive(object, active) end
+	end
+	object = attachKeybind(self, item, {
+		Key = options.Default, Mode = options.Mode, Name = options.Name,
+		OnPress = function()
+			if object.Mode == "Hold" then
+				active = true
+				syncHotkey()
+				fire(options.Callback, true)
+			else
+				active = not active
+				syncHotkey()
+				fire(options.Callback, active)
+			end
+		end,
+		OnRelease = function()
+			if object.Mode == "Hold" and active then
+				active = false
+				syncHotkey()
+				if options.OnRelease then fire(options.OnRelease) else fire(options.Callback, false) end
+			end
+		end,
+	})
+	object.OnKeyChanged = syncHotkey
 	object.Item = item
 	register(self, object, options, item)
 	return object
@@ -1178,8 +1274,7 @@ function Section:Slider(options)
 	end
 
 	function slider:Set(value, silent, animated)
-		local step = 10 ^ -decimals
-		value = math.clamp(floor(value / step + 0.5) * step, minimum, maximum)
+		value = math.clamp(roundDecimals(value, decimals), minimum, maximum)
 		local changed = value ~= slider.Value
 		slider.Value = value
 		setText(chipText, formatNumber(value, decimals) .. suffix)
@@ -1224,7 +1319,7 @@ function Section:RangeSlider(options)
 	local track, fill, hit = makeTrack(item.Frame)
 	local lowKnob, highKnob = makeKnob(track), makeKnob(track)
 
-	local function alphaOf(value) return (value - minimum) / (maximum - minimum) end
+	local function alphaOf(value) return maximum == minimum and 0 or (value - minimum) / (maximum - minimum) end
 
 	local function render(animated)
 		local width = trackWidth(self.Window)
@@ -1244,8 +1339,7 @@ function Section:RangeSlider(options)
 	end
 
 	local function snapped(value)
-		local step = 10 ^ -decimals
-		return math.clamp(floor(value / step + 0.5) * step, minimum, maximum)
+		return math.clamp(roundDecimals(value, decimals), minimum, maximum)
 	end
 
 	makeEditable(lowChip, lowText, function() return formatNumber(range.Value[1], decimals) end, function(number)
@@ -1500,6 +1594,7 @@ function Section:Button(options)
 	local _, setWidth = centeredLabel(button, trackWidth(win), { Text = options.Name, TextSize = 13, RowH = Metrics.ButtonH - 2 })
 	table.insert(win.ResizeJobs, function() setWidth(trackWidth(win)) end)
 	local object = { Item = item, Instance = button, Callback = options.Callback }
+	attachVisibility(object, item)
 	button.MouseButton1Click:Connect(function() fire(object.Callback) end)
 	return object
 end
@@ -1526,7 +1621,9 @@ function Section:Textbox(options)
 	box.FocusLost:Connect(function()
 		focused = false
 		refresh(stroke)
-		object:Set(box.Text)
+		if box.Text ~= object.Value or options.AlwaysFire then
+			object:Set(box.Text)
+		end
 	end)
 	register(self, object, options, item)
 	return object
@@ -1534,7 +1631,7 @@ end
 
 function Section:Listbox(options)
 	local height = options.Height or 177
-	local item = self:_item(height, "Listbox", options.Name, false)
+	local item = self:_item(height, "Listbox", options.Name, options.Indexed == true)
 	local frame = new("ScrollingFrame", {
 		Bg = "Inline", Position = Offset(1, 1), Size = Dim2(1, -2, 0, height - 2), Radius = Metrics.Radius, Border = "Outline",
 		ScrollBarThickness = 0, CanvasSize = Offset(0, 0),
@@ -1585,6 +1682,12 @@ function Section:Listbox(options)
 	end
 
 	listbox:SetOptions(options.Options or {})
+	if options.Default ~= nil then listbox:Set(options.Default, true) end
+	if options.Name or options.Flag then
+		register(self, listbox, options, item)
+	else
+		attachVisibility(listbox, item)
+	end
 	return listbox
 end
 
@@ -1744,20 +1847,37 @@ local function guiParent(screen)
 	end
 end
 
-function Window:Category(name)
+function Window:_updateSidebarCanvas()
+	if self.TabScroll then
+		self.TabScroll.CanvasSize = Offset(0, self.SidebarY + Metrics.TabH / 2 + Metrics.Pad)
+	end
+end
+
+function Window:Category(nameOrOptions, iconOpt)
+	local name = type(nameOrOptions) == "table" and (nameOrOptions.Name or "") or tostring(nameOrOptions or "")
+	local iconName = type(nameOrOptions) == "table" and nameOrOptions.Icon or iconOpt
+	if iconName == nil then iconName = "layers" end
 	local y = self.SidebarY + (self.SidebarHasTabs and Metrics.TabToCategory or 0)
-	label(self.Sidebar, { Fg = "InactiveText", Text = name, TextSize = 9, X = Metrics.Pad, RowH = 12, Y = y - 6, W = 120 })
+	local container = self.TabScroll or self.Sidebar
+	local textX = Metrics.Pad
+	if iconName ~= false then
+		makeIcon(container, iconName, 11, "InactiveText", "Background", { Position = Offset(Metrics.Pad, y - 5) })
+		textX = Metrics.Pad + 15
+	end
+	label(container, { Fg = "InactiveText", Text = name, TextSize = 9, X = textX, RowH = 12, Y = y - 6, W = Metrics.TabW - (textX - Metrics.Pad) })
 	self.SidebarY = y
 	self.SidebarAfterCategory = true
+	self:_updateSidebarCanvas()
 end
 
 function Window:Tab(options)
 	local y = self.SidebarY + (self.SidebarAfterCategory and Metrics.CategoryToTab or Metrics.TabPitch)
 	self.SidebarAfterCategory, self.SidebarHasTabs = false, true
 	self.SidebarY = y
+	self:_updateSidebarCanvas()
 
 	local tab = setmetatable({ Window = self, Name = options.Name, Y = y - Metrics.TabH / 2 }, Tab)
-	local button = new("TextButton", { Position = Offset(Metrics.Pad, tab.Y), Size = Offset(Metrics.TabW, Metrics.TabH), ZIndex = 2 }, self.Sidebar)
+	local button = new("TextButton", { Position = Offset(Metrics.Pad, tab.Y), Size = Offset(Metrics.TabW, Metrics.TabH), ZIndex = 2 }, self.TabScroll or self.Sidebar)
 	tab.Button = button
 	local hovering = false
 	local isActive = function() return self.CurrentTab == tab end
@@ -2009,10 +2129,8 @@ local function evenClamp(value, minimum, maximum)
 	return clamped - clamped % 2
 end
 
--- The tab list and search box must both fit, however many tabs were added.
 function Window:_minHeight()
-	local needed = math.ceil(self.SidebarY + Metrics.TabH / 2 + Metrics.Gap + Metrics.SearchH + Metrics.Pad)
-	return evenClamp(math.max(self.MinSize.Y, needed + needed % 2), 0, math.huge)
+	return evenClamp(self.MinSize.Y, 0, math.huge)
 end
 
 function Window:_applySize(width, height)
@@ -2109,8 +2227,10 @@ function Window:_overControl(point)
 	for _, handle in self.ResizeHandles do
 		if inside(handle, point) then return true end
 	end
-	for _, tab in self.Tabs do
-		if inside(tab.Button, point) then return true end
+	if inside(self.TabScroll, point) then
+		for _, tab in self.Tabs do
+			if inside(tab.Button, point) then return true end
+		end
 	end
 	if self.CurrentTab then
 		for _, column in self.CurrentTab.Columns do
@@ -2480,14 +2600,29 @@ function Window:Toggle()
 end
 
 local ConfigMemory = {}
-local function configPath(name) return "Blossom/" .. name .. ".json" end
+local AutoloadMemory = {}
+
+local function sanitizePathSegment(name, fallback)
+	local clean = string.gsub(tostring(name or ""), '[\\/:*?"<>|]+', "_")
+	clean = string.gsub(clean, "%.%.", "_")
+	clean = string.match(clean, "^%s*(.-)%s*$") or ""
+	return clean ~= "" and clean or (fallback or "default")
+end
+
+function Window:_configPath(name)
+	return self.Folder .. "/" .. sanitizePathSegment(name) .. ".json"
+end
+
+function Window:_autoloadPath()
+	return self.Folder .. "/autoload.txt"
+end
 
 function Window:_serialize()
 	local data = {}
 	for flag, object in self.Flags do
 		local value = object.Value
 		if object.Swatch then
-			value = { Color = object.Value:ToHex(), Alpha = object.Alpha }
+			value = { Color = object.Value:ToHex(), Alpha = object.Alpha, Animation = object.Animation or "None" }
 		elseif object.Chip then
 			value = { Key = object.Key and object.Key.Name or false, Mode = object.Mode }
 		elseif object.Multi then
@@ -2503,95 +2638,118 @@ function Window:_serialize()
 end
 
 function Window:_deserialize(json)
-	local data = HttpService:JSONDecode(json)
+	local okDecode, data = pcall(HttpService.JSONDecode, HttpService, json)
+	if not okDecode or type(data) ~= "table" then return false end
 	for flag, value in data do
 		local object = self.Flags[flag]
 		if object then
-			if object.Swatch then
-				object:Set(Color3.fromHex(value.Color), value.Alpha)
-			elseif object.Chip then
+			if object.Swatch and type(value) == "table" and type(value.Color) == "string" then
+				local okColor, color = pcall(Color3.fromHex, value.Color)
+				if okColor then
+					object.Animation = value.Animation or "None"
+					object:Set(color, tonumber(value.Alpha) or 0)
+				end
+			elseif object.Chip and type(value) == "table" then
 				object.Mode = value.Mode or object.Mode
 				local key = nil
-				if value.Key then
-					key = string.find(value.Key, "MouseButton", 1, true) and Enum.UserInputType[value.Key] or Enum.KeyCode[value.Key]
+				if type(value.Key) == "string" then
+					local okEnum, parsed = pcall(function()
+						return string.find(value.Key, "MouseButton", 1, true) and Enum.UserInputType[value.Key] or Enum.KeyCode[value.Key]
+					end)
+					if okEnum then key = parsed end
 				end
 				object:Set(key)
+			elseif object.Multi then
+				if type(value) == "table" then
+					local valid = {}
+					for _, opt in value do
+						if table.find(object.Options, opt) then table.insert(valid, opt) end
+					end
+					object:Set(valid)
+				end
 			else
-				object:Set(value)
+				pcall(object.Set, object, value)
 			end
 		end
 	end
+	return true
 end
 
 function Window:ListConfigs()
 	local names = {}
-	if typeof(listfiles) == "function" and typeof(isfolder) == "function" and isfolder("Blossom") then
-		for _, path in listfiles("Blossom") do
+	if typeof(listfiles) == "function" and typeof(isfolder) == "function" and isfolder(self.Folder) then
+		for _, path in listfiles(self.Folder) do
 			local name = string.match(path, "([^/\\]+)%.json$")
 			if name then table.insert(names, name) end
 		end
 	else
-		for name in ConfigMemory do table.insert(names, name) end
+		local mem = ConfigMemory[self.Folder]
+		if mem then
+			for name in mem do table.insert(names, name) end
+		end
 	end
 	table.sort(names)
 	return names
 end
 
 function Window:SaveConfig(name)
+	local clean = sanitizePathSegment(name)
 	local json = self:_serialize()
 	if typeof(writefile) == "function" then
-		if typeof(isfolder) == "function" and not isfolder("Blossom") then makefolder("Blossom") end
-		writefile(configPath(name), json)
+		if typeof(isfolder) == "function" and not isfolder(self.Folder) then makefolder(self.Folder) end
+		writefile(self:_configPath(clean), json)
 	else
-		ConfigMemory[name] = json
+		ConfigMemory[self.Folder] = ConfigMemory[self.Folder] or {}
+		ConfigMemory[self.Folder][clean] = json
 	end
 end
 
 function Window:LoadConfig(name)
+	local clean = sanitizePathSegment(name)
 	local json
-	if typeof(readfile) == "function" and typeof(isfile) == "function" and isfile(configPath(name)) then
-		json = readfile(configPath(name))
-	else
-		json = ConfigMemory[name]
+	if typeof(readfile) == "function" and typeof(isfile) == "function" and isfile(self:_configPath(clean)) then
+		json = readfile(self:_configPath(clean))
+	elseif ConfigMemory[self.Folder] then
+		json = ConfigMemory[self.Folder][clean]
 	end
-	if json then self:_deserialize(json); return true end
+	if json then return self:_deserialize(json) end
 	return false
 end
 
 function Window:DeleteConfig(name)
-	if typeof(delfile) == "function" and typeof(isfile) == "function" and isfile(configPath(name)) then
-		delfile(configPath(name))
+	local clean = sanitizePathSegment(name)
+	if typeof(delfile) == "function" and typeof(isfile) == "function" and isfile(self:_configPath(clean)) then
+		delfile(self:_configPath(clean))
 	end
-	ConfigMemory[name] = nil
+	if ConfigMemory[self.Folder] then ConfigMemory[self.Folder][clean] = nil end
 end
 
-local AUTOLOAD_PATH = "Blossom/autoload.txt"
-local AutoloadMemory
-
-local function readAutoload()
+function Window:_readAutoload()
+	local path = self:_autoloadPath()
 	if typeof(readfile) == "function" and typeof(isfile) == "function" then
-		return isfile(AUTOLOAD_PATH) and readfile(AUTOLOAD_PATH) or nil
+		return isfile(path) and readfile(path) or nil
 	end
-	return AutoloadMemory
+	return AutoloadMemory[self.Folder]
 end
 
-local function writeAutoload(name)
+function Window:_writeAutoload(name)
+	local path = self:_autoloadPath()
 	if typeof(writefile) ~= "function" then
-		AutoloadMemory = name
+		AutoloadMemory[self.Folder] = name
 	elseif name then
-		if typeof(isfolder) == "function" and not isfolder("Blossom") then makefolder("Blossom") end
-		writefile(AUTOLOAD_PATH, name)
-	elseif typeof(delfile) == "function" and isfile(AUTOLOAD_PATH) then
-		delfile(AUTOLOAD_PATH)
+		if typeof(isfolder) == "function" and not isfolder(self.Folder) then makefolder(self.Folder) end
+		writefile(path, sanitizePathSegment(name))
+	elseif typeof(delfile) == "function" and isfile(path) then
+		delfile(path)
 	end
 end
 
 function Window:BuildSettings(tab)
 	local selected
-	local saved = readAutoload()
+	local saved = self:_readAutoload()
 	local autoloadOn, autoloadName = saved ~= nil, saved
 	local autoloadList
-	local profiles = tab:Section({ Name = "Profiles", Icon = "cube", Side = 1 })
+	local profiles = tab:Section({ Name = "Profiles", Icon = "save", Side = 1 })
 	profiles:Label({ Name = "Configs" })
 	local listbox = profiles:Listbox({ Height = 177, Empty = "No configs yet", Options = self:ListConfigs(), Callback = function(value) selected = value end })
 	local nameBox = profiles:Textbox({ Placeholder = "Config name", NoSave = true })
@@ -2625,8 +2783,8 @@ function Window:BuildSettings(tab)
 		end
 	end })
 
-	local function storeAutoload() writeAutoload(autoloadOn and autoloadName or nil) end
-	local autoload = tab:Section({ Name = "Autoload", Icon = "cube", Side = 1 })
+	local function storeAutoload() self:_writeAutoload(autoloadOn and autoloadName or nil) end
+	local autoload = tab:Section({ Name = "Autoload", Icon = "zap", Side = 1 })
 	autoload:Toggle({ Name = "Load on start", Default = autoloadOn, NoSave = true, Callback = function(value)
 		autoloadOn = value
 		storeAutoload()
@@ -2636,7 +2794,7 @@ function Window:BuildSettings(tab)
 		storeAutoload()
 	end })
 
-	local theming = tab:Section({ Name = "Theming", Icon = "cube", Side = 2 })
+	local theming = tab:Section({ Name = "Theming", Icon = "palette", Side = 2 })
 	theming:Dropdown({ Name = "Theme", Options = ThemeOrder, Default = self.ThemeName, MaxRows = 11, NoSave = true, Callback = function(value) self:ApplyTheme(value) end })
 	theming:Dropdown({ Name = "Casing", Options = Casings, Default = "Normal", NoSave = true, Callback = function(value) self:SetCasing(value) end })
 	theming:Divider()
@@ -2646,7 +2804,7 @@ function Window:BuildSettings(tab)
 		table.insert(self.ThemeRows, { Key = key, Color = color })
 	end
 
-	local menu = tab:Section({ Name = "Menu", Icon = "cube", Side = 2 })
+	local menu = tab:Section({ Name = "Menu", Icon = "sliders-horizontal", Side = 2 })
 	local menuBind = menu:Keybind({ Name = "Menu Key", Default = self.MenuKey, NoSave = true })
 	menuBind.OnKeyChanged = function() self.MenuKey = menuBind.Key end
 	menu:Toggle({ Name = "Watermark", Default = true, NoSave = true, Callback = function(value) self.Watermark.Visible = value end })
@@ -2663,20 +2821,20 @@ end
 
 function Window:_buildWatermark(options)
 	local player = Players.LocalPlayer
-	local frame = new("Frame", { Bg = "Background", Size = Offset(298, 28), Radius = Metrics.FloatRadius, Border = "Outline", Active = true }, self.Screen)
-	makeIcon(frame, "logo", 16, "Accent", "Background", { Position = Offset(8, 6) })
+	local playerLabel = player and ("%s (@%s)"):format(player.DisplayName, player.Name) or "Guest"
+	local frame = new("Frame", { Bg = "Background", Size = Offset(276, 28), Radius = Metrics.FloatRadius, Border = "Outline", Active = true }, self.Screen)
 	local function text(value, size, weight)
 		return label(frame, { Text = value, TextSize = size, Weight = weight, RowH = 28, W = 10 })
 	end
 	local function sep()
 		return new("Frame", { Bg = "Outline", Position = Offset(0, 7), Size = Offset(1, 14) }, frame)
 	end
-	local first, firstSep = text(options.Script or "blossom.lua", 12, Enum.FontWeight.Medium), sep()
+	local first, firstSep = text(options.Script or "krypton.lua", 12, Enum.FontWeight.Medium), sep()
 	local second, secondSep = text(options.Build or "release", 12, Enum.FontWeight.SemiBold), sep()
 	local userIcon = makeIcon(frame, "user", 13, "Text", "Background")
-	local third = text(("%s (@%s)"):format(player.DisplayName, player.Name), 11, Enum.FontWeight.SemiBold)
+	local third = text(playerLabel, 11, Enum.FontWeight.SemiBold)
 	local function layout()
-		local x = 31
+		local x = Metrics.Pad
 		for _, entry in { { first, firstSep }, { second, secondSep } } do
 			local width = math.ceil(entry[1].TextBounds.X)
 			entry[1].Size = Offset(width + 1, 28)
@@ -2724,7 +2882,15 @@ function Window:_placeOverlays()
 	if self.Hotkeys and not self.Moved[self.Hotkeys] then self.Hotkeys.Position = Offset(14, floor((size.Y - 300) / 2)) end
 end
 
+function Window:OnUnload(fn)
+	if type(fn) == "function" then table.insert(self.UnloadCallbacks, fn) end
+end
+
 function Window:Destroy()
+	if self.Destroyed then return end
+	self.Destroyed = true
+	for _, fn in self.UnloadCallbacks do pcall(fn) end
+	table.clear(self.UnloadCallbacks)
 	for _, connection in self.Connections do connection:Disconnect() end
 	table.clear(Jobs)
 	table.clear(HoverSet)
@@ -2740,15 +2906,16 @@ function Window:Destroy()
 	self.Screen:Destroy()
 end
 
-local Blossom = { Themes = Themes, ThemeOrder = ThemeOrder, Metrics = Metrics, Fonts = Fonts }
+local Krypton = { Themes = Themes, ThemeOrder = ThemeOrder, Metrics = Metrics, Fonts = Fonts }
 
 local LastWindow
 
-function Blossom.new(options)
+function Krypton.new(options)
 	options = options or {}
 	local globalEnv = typeof(getgenv) == "function" and getgenv() or nil
-	local previous = LastWindow or (globalEnv and globalEnv.__BlossomWindow)
+	local previous = LastWindow or (globalEnv and globalEnv.__KryptonWindow)
 	if previous then pcall(previous.Destroy, previous) end
+	if options.Lucide ~= false then getLucide(true) end
 	if options.Theme and Themes[options.Theme] then
 		for key, value in Themes[options.Theme] do Current[key] = value end
 	end
@@ -2760,17 +2927,20 @@ function Blossom.new(options)
 	local win = setmetatable({
 		Width = startW, Height = startH, MinSize = minSize, ColumnW = (startW - Metrics.ContentX - Metrics.Pad * 3) / 2,
 		ResizeJobs = {}, ResizeHandles = {},
-		Title = options.Title or "Blossom", Tabs = {}, Sections = {}, Columns = {}, Index = {}, Binds = {}, Colors = {}, Flags = {},
+		Title = options.Title or "Krypton.wtf", Folder = sanitizePathSegment(options.Folder, "Krypton.wtf"),
+		Tabs = {}, Sections = {}, Columns = {}, Index = {}, Binds = {}, Colors = {}, Flags = {},
 		ThemeRows = {}, HotkeyEntries = {}, HotkeyOrder = {}, NotifyStack = {}, Connections = {}, Jobs = {}, Moved = {}, PendingThemeKeys = {}, FlagOwners = {},
+		UnloadCallbacks = {}, Destroyed = false,
 		ThemeClock = 0, SidebarY = Metrics.FirstCategory, SidebarHasTabs = false, SidebarAfterCategory = false,
-		Visible = true, ThemeName = options.Theme or "Blossom", MenuKey = options.MenuKey or Enum.KeyCode.RightShift,
+		Visible = true, ThemeName = options.Theme or "Krypton", MenuKey = options.MenuKey or Enum.KeyCode.RightShift,
 		LastPopupTime = 0, DropdownClosedAt = 0,
 	}, Window)
+	if type(options.OnUnload) == "function" then win:OnUnload(options.OnUnload) end
 	ensureLoop()
 	LastWindow, Focus = win, win
-	if globalEnv then globalEnv.__BlossomWindow = win end
+	if globalEnv then globalEnv.__KryptonWindow = win end
 
-	local screen = new("ScreenGui", { Name = "Blossom", ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 100 })
+	local screen = new("ScreenGui", { Name = "Krypton.wtf", ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 100 })
 	guiParent(screen)
 	win.Screen = screen
 	ScreenRef = screen
@@ -2789,9 +2959,14 @@ function Blossom.new(options)
 
 	local sidebar = new("Frame", { Size = Dim2(0, Metrics.SidebarW, 1, 0) }, root)
 	win.Sidebar = sidebar
-	makeIcon(sidebar, "logo", 20, "Accent", "Background", { Position = Offset(Metrics.Pad * 2, 15) })
-	label(sidebar, { Text = win.Title, TextSize = 16, Weight = Enum.FontWeight.Bold, X = 51, Y = 11, RowH = 28, W = 85 })
-	win.Indicator = new("Frame", { Bg = "Inline", Size = Offset(Metrics.TabW - 2, Metrics.TabH - 2), Radius = Metrics.PillRadius, Border = "Outline", Visible = false }, sidebar)
+	label(sidebar, { Text = win.Title, TextSize = 16, Weight = Enum.FontWeight.Bold, X = Metrics.Pad + 2, Y = 11, RowH = 28, W = Metrics.SidebarW - Metrics.Pad * 2, Truncate = Enum.TextTruncate.AtEnd })
+	local tabScroll = new("ScrollingFrame", {
+		Name = "Tabs", Position = Offset(0, 44), Size = Dim2(1, 0, 1, -(44 + Metrics.SearchH + Metrics.Pad * 2)),
+		ScrollBarThickness = 0, CanvasSize = Offset(0, 0), ClipsDescendants = true,
+		ScrollingEnabled = TouchOnly,
+	}, sidebar)
+	win.TabScroll = tabScroll
+	win.Indicator = new("Frame", { Bg = "Inline", Size = Offset(Metrics.TabW - 2, Metrics.TabH - 2), Radius = Metrics.PillRadius, Border = "Outline", Visible = false }, tabScroll)
 	local searchButton = new("TextButton", {
 		Position = Dim2(0, Metrics.Pad + 1, 1, -(Metrics.Pad + Metrics.SearchH) + 1), Size = Offset(Metrics.TabW - 2, Metrics.SearchH - 2), Radius = Metrics.PillRadius, Border = "Outline", BackgroundTransparency = 0,
 	}, sidebar)
@@ -2886,6 +3061,11 @@ function Blossom.new(options)
 			if inside(dropdown.Panel, point) then return end
 			dropdown:Toggle(false)
 		end
+		if inside(win.TabScroll, point) then
+			local maxY = math.max(0, win.TabScroll.CanvasSize.Y.Offset - win.TabScroll.AbsoluteSize.Y)
+			win.TabScroll.CanvasPosition = Vec2(0, math.clamp(win.TabScroll.CanvasPosition.Y - input.Position.Z * 40, 0, maxY))
+			return
+		end
 		for _, column in win.CurrentTab.Columns do
 			if inside(column.Scroll, point) then
 				column:ScrollTo(column.Target - input.Position.Z * 60)
@@ -2945,4 +3125,5 @@ function Blossom.new(options)
 	return win
 end
 
-return Blossom
+return Krypton
+
