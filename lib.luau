@@ -1,24 +1,3 @@
---!nocheck
---[[
-	Krypton.wtf UI Library (single file, optimized)
-
-	local Krypton = loadstring(readfile("Krypton.luau"))()      -- executor
-	local Krypton = require(path.to.Krypton)                    -- Studio
-
-	local Window = Krypton.new({ Title = "Krypton.wtf", Script = "krypton.lua", Build = "release", Folder = "Krypton.wtf" })
-	Window:Category("Combat", "swords") -- Lucide icon (lucide.dev)
-	local Rage = Window:Tab({ Name = "Rage", Icon = "crosshair" })
-	local Main = Rage:Section({ Name = "Main", Icon = "bot", Side = 1 })
-	Main:Toggle({ Name = "Enabled", Default = false, Keybind = Enum.KeyCode.C, Callback = print })
-
-	Elements: Toggle, Slider, RangeSlider, Dropdown, Colorpicker, Keybind, Button,
-	          Textbox, Label, Divider, Listbox.
-	Every element returns an object with :SetVisible(bool) (plus .Value and :Set where applicable).
-
-	Options for Krypton.new: Title, Script, Build, Folder, Theme, MenuKey, Font,
-	Size, MinSize, Resizable (default true), Lucide (default true), OnUnload (function).
-]]
-
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -31,13 +10,12 @@ local RGB = Color3.fromRGB
 local floor, round = math.floor, math.round
 local FULL = 99
 
--- Spacing rule: Pad around every surface, Gap between stacked items. Sizes are even so centring stays on whole pixels.
 local Metrics = {
 	Pad = 10, Gap = 6, SectionGap = 10,
-	Radius = 3, SmallRadius = 2, CardRadius = 4, PillRadius = 5, PopupRadius = 5, FloatRadius = 6, WindowRadius = 6,
+	Radius = 4, SmallRadius = 2, CardRadius = 6, PillRadius = 6, PopupRadius = 6, FloatRadius = 7, WindowRadius = 8,
 	WindowW = 586, WindowH = 466, MinWindowW = 520, MinWindowH = 380, SidebarW = 141, ContentX = 142, ColumnW = 207,
-	TabW = 121, TabH = 28, TabPitch = 32, CategoryToTab = 25, TabToCategory = 25, FirstCategory = 12, SearchH = 28,
-	Row = 16, HeaderH = 24, HeaderDescH = 40,
+	TabW = 121, TabH = 28, TabPitch = 32, CategoryToTab = 25, TabToCategory = 25, FirstCategory = 10, SearchH = 28,
+	Row = 16, HeaderH = 24, HeaderDescH = 42,
 	DividerH = 9, SliderH = 33, DropdownH = 47, InputH = 26, ButtonH = 28, ListRowH = 24,
 	ToggleW = 28, ToggleH = 16, ToggleKnob = 10, Knob = 11, PickerKnob = 8, TrackH = 9, TrackY = 24, TrackInset = 5,
 	ChipH = 16, ValueChipH = 17, Swatch = 14, ChipGap = 2,
@@ -45,9 +23,9 @@ local Metrics = {
 
 local Themes = {
 	Krypton = {
-		Background = RGB(42, 44, 52), Tab = RGB(48, 50, 58), Outline = RGB(65, 68, 80), Inline = RGB(56, 58, 68),
-		Text = RGB(232, 234, 245), InactiveText = RGB(126, 130, 148), Accent = RGB(113, 159, 226), Element = RGB(54, 57, 68),
-		Gradient = RGB(172, 187, 209), Shadow = RGB(0, 0, 0), HoveredElement = RGB(72, 77, 90),
+		Background = RGB(20, 22, 28), Tab = RGB(14, 15, 20), Outline = RGB(44, 48, 62), Inline = RGB(25, 27, 35),
+		Text = RGB(238, 241, 248), InactiveText = RGB(128, 134, 154), Accent = RGB(114, 137, 255), Element = RGB(33, 36, 46),
+		Gradient = RGB(182, 190, 212), Shadow = RGB(0, 0, 0), HoveredElement = RGB(46, 50, 64),
 	},
 	Afterglow = {
 		Background = RGB(34, 28, 25), Tab = RGB(30, 23, 20), Outline = RGB(60, 46, 38), Inline = RGB(42, 33, 29),
@@ -125,18 +103,13 @@ local Casing = "Normal"
 local FontFamily = INTER
 local BodyWeight = Enum.FontWeight.SemiBold
 
--------------------------------------------------------------------------------
--- Animator: one render-step loop driving springs. Retargeting keeps velocity,
--- so interrupted motion stays continuous, and it costs far less than TweenService.
--------------------------------------------------------------------------------
-
 local Presets = {
-	Fast = { W = 42, Z = 1 },      -- hover and colour feedback
-	Knob = { W = 44, Z = 0.86 },   -- toggles and slider knobs
-	Follow = { W = 34, Z = 1 },    -- things attached to the pointer
-	Smooth = { W = 26, Z = 1 },    -- layout and popups
-	Soft = { W = 19, Z = 1 },      -- page transitions, theme morphs
-	Settle = { W = 24, Z = 0.8 },  -- small overshoot for reflow
+	Fast = { W = 42, Z = 1 },
+	Knob = { W = 44, Z = 0.86 },
+	Follow = { W = 34, Z = 1 },
+	Smooth = { W = 26, Z = 1 },
+	Soft = { W = 19, Z = 1 },
+	Settle = { W = 24, Z = 0.8 },
 }
 
 local Active, Tracks, Jobs = {}, {}, {}
@@ -263,10 +236,6 @@ local function ensureLoop()
 	end)
 end
 
--------------------------------------------------------------------------------
--- Theme, casing and font registries
--------------------------------------------------------------------------------
-
 local Bound, ByKey, Dynamic, Cased, NoFade = {}, {}, {}, {}, {}
 
 local function resolve(source)
@@ -353,6 +322,7 @@ local function new(class, props, parent)
 	if inst:IsA("GuiObject") then
 		inst.BorderSizePixel = 0
 		inst.BackgroundTransparency = 1
+		inst.Selectable = false
 	end
 	if class == "TextButton" then
 		inst.AutoButtonColor = false
@@ -403,8 +373,6 @@ local function new(class, props, parent)
 	return inst
 end
 
--- Top-aligned text at a computed whole-pixel offset. Roblox blurs glyphs that land on half pixels,
--- which is what centred alignment produces when the free space is odd.
 local function capOffset(rowH, size)
 	local capHeight = round(size * 0.7)
 	return math.ceil((rowH - capHeight) / 2 - round(size * 0.16))
@@ -421,14 +389,12 @@ local function label(parent, o)
 	}, parent)
 end
 
--- Centres text inside a fixed width using its measured bounds, floored to a whole pixel.
 local function centeredLabel(parent, width, o)
 	o.Truncate = Enum.TextTruncate.AtEnd
 	local text = label(parent, o)
 	local y, rowH = text.Position.Y.Offset, o.RowH or Metrics.Row
 	local function fit()
-		-- The box keeps the full available width. Sizing a truncating label from its own
-		-- bounds shrinks it further each time, because truncated text measures narrower.
+
 		text.Size = Offset(width - 12, rowH)
 		text.Position = Offset(floor((width - math.min(math.ceil(text.TextBounds.X), width - 12)) / 2), y)
 	end
@@ -448,13 +414,11 @@ local function addGradient(inst)
 	return gradient
 end
 
--- Native UIShadow styles, fitted to the original: a CSS-like blur (2 sigma) with Spread split across both sides.
 local Shadows = {
-	Large = { Blur = 10, Spread = 0, Transparency = 0.3 },    -- window and popup windows
-	PickerKnob = { Blur = 6, Spread = 6, Transparency = 0.5 }, -- colour picker knobs only
+	Large = { Blur = 10, Spread = 0, Transparency = 0.3 },
+	PickerKnob = { Blur = 6, Spread = 6, Transparency = 0.5 },
 }
 
--- UIShadow is still rolling out, so clients without it simply draw no shadow.
 local ShadowsAvailable = pcall(function() Instance.new("UIShadow"):Destroy() end)
 
 local function addShadow(inst, style)
@@ -479,8 +443,6 @@ local function isClick(input)
 	return input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
 end
 
--- AbsolutePosition and GetMouseLocation use different origins whenever a top bar inset exists.
--- Offsetting by the ScreenGui's own AbsolutePosition puts the pointer in AbsolutePosition space.
 local ScreenRef
 
 local function mousePos()
@@ -499,7 +461,6 @@ local function inside(frame, point, margin)
 	return point.X >= p.X - margin and point.X <= p.X + s.X + margin and point.Y >= p.Y - margin and point.Y <= p.Y + s.Y + margin
 end
 
--- Polls once per rendered frame, so dragging costs one update per frame however fast the mouse reports.
 local function beginDrag(onMove, onEnd, onFrame)
 	local last
 	local function job(dt)
@@ -523,8 +484,6 @@ local function beginDrag(onMove, onEnd, onFrame)
 	end)
 end
 
--- Roblox skips MouseLeave on fast movement and fires MouseEnter for covered objects, so hover
--- is confirmed against the pointer every frame instead of trusting those events alone.
 local Focus
 local HoverSet = {}
 
@@ -580,10 +539,6 @@ function sweepHover()
 	end
 end
 
--------------------------------------------------------------------------------
--- Fader: one animated alpha drives every transparency beneath a root
--------------------------------------------------------------------------------
-
 local Fader = {}
 Fader.__index = Fader
 
@@ -594,7 +549,7 @@ end
 local function captureFade(root)
 	local entries = {}
 	local function add(inst, prop)
-		-- A value that's still animating would be restored stale when the fade ends.
+
 		if NoFade[inst] or (Tracks[inst] and Tracks[inst][prop]) then return end
 		local base = inst[prop]
 		if base < 1 then table.insert(entries, { inst, prop, base }) end
@@ -653,11 +608,6 @@ function Fader:Hide(onDone, preset)
 		end,
 	})
 end
-
--------------------------------------------------------------------------------
--- Icons: drawn from frames on a 16x16 grid, so no decals have to be uploaded
--- { kind, x, y, w, h, radius, rotation }   kind: f = fill, h = hole, r = ring
--------------------------------------------------------------------------------
 
 local Icons = {
 	target = { { "f", 0.5, 0.5, 15, 15, FULL }, { "h", 3, 3, 10, 10, FULL }, { "f", 4.8, 4.8, 6.4, 6.4, FULL } },
@@ -791,7 +741,6 @@ local function makeIcon(parent, name, size, color, hole, props)
 	return icon
 end
 
--- Hover and press colours resolved through the theme, so a theme change can't strand a stale colour.
 local function interactive(target, base, hover, press, handle)
 	local state = { Hover = false, Press = false }
 	local source = handle or target
@@ -807,10 +756,6 @@ local function interactive(target, base, hover, press, handle)
 	end
 	return state
 end
-
--------------------------------------------------------------------------------
--- Classes
--------------------------------------------------------------------------------
 
 local Window, Tab, Section, Column = {}, {}, {}, {}
 Window.__index, Tab.__index, Section.__index, Column.__index = Window, Tab, Section, Column
@@ -846,7 +791,6 @@ local function makeChip(parent, text, anchorRight, outerHeight)
 	return chip, caption
 end
 
--- Sizes a chip around its text. Widths given to onFit are outer widths, borders included.
 local function fitChip(chip, text, minimum, onFit)
 	local height = chip.Size.Y.Offset
 	local function apply(bounds)
@@ -862,7 +806,6 @@ local function fitChip(chip, text, minimum, onFit)
 	return apply, fit
 end
 
--- Click a slider amount to type a value; Enter or clicking away commits, anything non-numeric reverts.
 local function makeEditable(chip, text, read, write, apply, fit)
 	local height = chip.Size.Y.Offset
 	local hit = new("TextButton", { Size = Dim2(1, 0, 1, 0), ZIndex = 2 }, chip)
@@ -897,10 +840,6 @@ local function makeEditable(chip, text, read, write, apply, fit)
 	end)
 end
 
--------------------------------------------------------------------------------
--- Column
--------------------------------------------------------------------------------
-
 function Column:Layout(animated)
 	local y = 0
 	for _, section in self.Sections do
@@ -918,7 +857,7 @@ function Column:Layout(animated)
 end
 
 function Column:ClampScroll()
-	-- Uses the window's own height so it's right on the same frame as a resize.
+
 	self.Target = math.clamp(self.Target, 0, math.max(0, self.ContentH - (self.Tab.Window.Height - Metrics.Pad * 2)))
 end
 
@@ -927,10 +866,6 @@ function Column:ScrollTo(y)
 	self:ClampScroll()
 	animate(self.Scroll, "CanvasPosition", Vec2(0, self.Target), "Soft")
 end
-
--------------------------------------------------------------------------------
--- Section
--------------------------------------------------------------------------------
 
 function Section:Layout(animated)
 	local y, any = Metrics.Pad, false
@@ -1067,7 +1002,6 @@ local function attachVisibility(object, item)
 	end
 end
 
--- Every element joins configs automatically under Tab/Section/Name unless NoSave is set.
 local function register(section, object, options, item)
 	local win = section.Window
 	attachVisibility(object, item)
@@ -1237,14 +1171,13 @@ local function makeTrack(parent)
 end
 
 local function makeKnob(track)
-	return new("Frame", { Name = "Knob", Bg = "Text", Size = Offset(Metrics.Knob, Metrics.Knob), Radius = FULL, ZIndex = 3 }, track)
+	return new("Frame", { Name = "Knob", Bg = "Text", Size = Offset(Metrics.Knob, Metrics.Knob), Radius = FULL, Border = "Background", ZIndex = 3 }, track)
 end
 
 local function knobPixels(alpha, width)
 	return round(Metrics.TrackInset + alpha * (width - Metrics.TrackInset * 2))
 end
 
--- Pixel positions keep the knob centred exactly: the same overhang above and below the track.
 local function placeKnob(knob, pixels, animated)
 	place(knob, "Position", Offset(pixels - floor(Metrics.Knob / 2), floor((Metrics.TrackH - 2 - Metrics.Knob) / 2)), animated, "Follow")
 end
@@ -1377,7 +1310,6 @@ function Section:RangeSlider(options)
 	return range
 end
 
--- The option list is its own floating panel above the UI, so opening it never moves the section.
 local function buildDropdown(win, parent, options)
 	local dropdown = {
 		Options = options.Options or {}, Multi = options.Multi == true, Open = false,
@@ -1419,8 +1351,6 @@ local function buildDropdown(win, parent, options)
 		return #names > 0 and table.concat(names, ", ") or "None"
 	end
 
-	-- Selection, hover and the panel's reveal are separate numbers combined on every write.
-	-- Nothing stores a transparency to restore later, so interrupted animations can't leave stale rows.
 	local function applyRow(row)
 		local reveal = dropdown.Reveal
 		row.Button.BackgroundTransparency = 1 - math.max(row.Sel, row.Hov) * reveal
@@ -1501,7 +1431,6 @@ local function buildDropdown(win, parent, options)
 		panelH = math.clamp(#dropdown.Options, 1, options.MaxRows or 10) * Metrics.ListRowH
 	end
 
-	-- Called each frame while open, so the panel stays attached while the page scrolls or the window moves.
 	local function follow()
 		local p, s = input.AbsolutePosition, input.AbsoluteSize
 		local screen = win.Screen.AbsolutePosition.Y + win.Screen.AbsoluteSize.Y
@@ -1567,7 +1496,7 @@ local function buildDropdown(win, parent, options)
 
 	dropdown.Input, dropdown.Panel = input, panel
 	input.MouseButton1Click:Connect(function()
-		-- The press that closes an open list must not reopen it on release.
+
 		if win.DropdownClosedBy == input and os.clock() - win.DropdownClosedAt < 0.25 then return end
 		dropdown:Toggle()
 	end)
@@ -1712,7 +1641,7 @@ function Section:_beginDrag()
 		for position, other in column.Sections do
 			if other ~= self then
 				local middle = column.Scroll.AbsolutePosition.Y - column.Scroll.CanvasPosition.Y + other.Y + other.TotalH / 2
-				-- A dead zone either side of each midpoint stops sections trading places repeatedly.
+
 				local bias = (current and position < current) and -14 or 14
 				if point.Y > middle + bias then index += 1 end
 			end
@@ -1760,7 +1689,7 @@ function Section:_beginDrag()
 
 	local function frame(point)
 		if not lifted then return end
-		-- Scroll the column while the pointer rests near its top or bottom edge.
+
 		local column = self.Column
 		local scroll = column.Scroll
 		local top, bottom = scroll.AbsolutePosition.Y, scroll.AbsolutePosition.Y + scroll.AbsoluteSize.Y
@@ -1793,10 +1722,6 @@ function Section:_beginDrag()
 	end, frame)
 end
 
--------------------------------------------------------------------------------
--- Tab
--------------------------------------------------------------------------------
-
 function Tab:Section(options)
 	local win = self.Window
 	local column = self.Columns[options.Side or 1]
@@ -1804,8 +1729,9 @@ function Tab:Section(options)
 	local root = new("Frame", { Name = options.Name, Size = Dim2(1, 0, 0, headerH) }, column.Scroll)
 	local header = new("TextButton", { Size = Dim2(1, 0, 0, headerH - 8) }, root)
 	local hovering = false
-	local titleColor = function() return hovering and Current.Text or Current.InactiveText end
-	local icon = makeIcon(header, options.Icon or "cube", 16, titleColor, "Tab")
+	local iconColor = function() return hovering and Current.Accent or Current.InactiveText:Lerp(Current.Accent, 0.55) end
+	local titleColor = function() return hovering and Current.Text or Current.InactiveText:Lerp(Current.Text, 0.72) end
+	local icon = makeIcon(header, options.Icon or "cube", 16, iconColor, "Tab")
 	local title = label(header, { Text = options.Name, X = 27, Fg = titleColor, Truncate = Enum.TextTruncate.AtEnd })
 	if options.Description then
 		label(header, { Fg = "InactiveText", Text = options.Description, TextSize = 11, RowH = 14, Y = 18, Truncate = Enum.TextTruncate.AtEnd })
@@ -1829,10 +1755,6 @@ function Tab:Section(options)
 	section:Layout(false)
 	return section
 end
-
--------------------------------------------------------------------------------
--- Window
--------------------------------------------------------------------------------
 
 local function guiParent(screen)
 	local ok = false
@@ -1882,9 +1804,10 @@ function Window:Tab(options)
 	local hovering = false
 	local isActive = function() return self.CurrentTab == tab end
 	local color = function() return (isActive() or hovering) and Current.Text or Current.InactiveText end
+	local iconColor = function() return isActive() and Current.Accent or color() end
 	local hole = function() return isActive() and Current.Inline or Current.Background end
-	tab.Icon = makeIcon(button, options.Icon or "cube", 16, color, hole, { Position = Offset(6, 6) })
-	tab.Label = label(button, { Text = options.Name, X = 33, TextSize = 13, RowH = Metrics.TabH, Fg = color, Right = 6, Truncate = Enum.TextTruncate.AtEnd })
+	tab.Icon = makeIcon(button, options.Icon or "cube", 16, iconColor, hole, { Position = Offset(9, 6) })
+	tab.Label = label(button, { Text = options.Name, X = 34, TextSize = 13, RowH = Metrics.TabH, Fg = color, Right = 6, Truncate = Enum.TextTruncate.AtEnd })
 	tab.LabelY = tab.Label.Position.Y.Offset
 
 	tab.Page = new("Frame", { Name = options.Name, Size = Dim2(1, 0, 1, 0), Visible = false }, self.Pages)
@@ -1910,7 +1833,7 @@ function Window:Tab(options)
 	local function paint()
 		tab.Icon.Update()
 		refresh(tab.Label)
-		animate(tab.Label, "Position", Offset(hovering and not isActive() and 35 or 33, tab.LabelY), "Smooth")
+		animate(tab.Label, "Position", Offset(hovering and not isActive() and 36 or 34, tab.LabelY), "Smooth")
 	end
 	tab.Paint = paint
 	hoverable(button, function() hovering = true; paint() end, function() hovering = false; paint() end)
@@ -2005,7 +1928,7 @@ function Window:Notify(options)
 	end
 	stack()
 	entry.Fader:Show()
-	-- Rapid actions shouldn't bury the screen.
+
 	if #self.NotifyStack > 6 then self.NotifyStack[#self.NotifyStack].Dismiss() end
 	task.delay(options.Duration or 3, entry.Dismiss)
 end
@@ -2015,7 +1938,7 @@ function Window:ApplyTheme(name, silent)
 	if not theme then return end
 	for key, value in theme do Current[key] = value end
 	self.ThemeName = name
-	-- Off-screen pages take the new colours immediately, so only what's visible animates.
+
 	local hidden = {}
 	for _, tab in self.Tabs do
 		if tab ~= self.CurrentTab then
@@ -2027,7 +1950,6 @@ function Window:ApplyTheme(name, silent)
 	if not silent then self:Notify(('Applied "%s" theme.'):format(name)) end
 end
 
--- Dragging a theme colour would otherwise repaint hundreds of instances per mouse movement.
 function Window:SetThemeColor(key, color)
 	Current[key] = color
 	self.PendingThemeKeys[key] = true
@@ -2123,7 +2045,6 @@ function Window:_modalPosition(offsetY)
 	return Offset(floor((self.Width - 420) / 2), floor((self.Height - 340) / 2) + offsetY)
 end
 
--- Sizes stay even so a centre anchor still lands on whole pixels.
 local function evenClamp(value, minimum, maximum)
 	local clamped = math.clamp(floor(value), minimum, math.max(minimum, maximum))
 	return clamped - clamped % 2
@@ -2154,7 +2075,6 @@ function Window:_applySize(width, height)
 	if self.Search and not self.Search.Open then self.Search.Modal.Position = self:_modalPosition(0) end
 end
 
--- Resizes from code, keeping the window's top-left corner where it is.
 function Window:SetSize(width, height)
 	width = evenClamp(width, self.MinSize.X, math.huge)
 	height = evenClamp(height, self:_minHeight(), math.huge)
@@ -2218,7 +2138,6 @@ function Window:_makeDraggable(handle, target, allowed)
 	end)
 end
 
--- Input can reach the window background through anything above it, so check the pointer directly.
 function Window:_overControl(point)
 	if self.Search.Open then return true end
 	if self.OpenDropdown and inside(self.OpenDropdown.Panel, point) then return true end
@@ -2246,7 +2165,7 @@ end
 
 function Window:_popupFrame(width, height)
 	local wrapper = new("Frame", { Size = Offset(width, height), Visible = false, Active = true }, self.Popups)
-	-- A button, so nothing beneath the popup can take the click.
+
 	local body = new("TextButton", { Bg = "Background", Size = Dim2(1, 0, 1, 0), Radius = Metrics.PopupRadius, Border = "Outline" }, wrapper)
 	addShadow(body, "Large")
 	local controls = {}
@@ -2327,7 +2246,7 @@ function Window:_buildPicker()
 	end
 	local svKnob = ringKnob(sv)
 	picker.SVKnob = svKnob
-	-- The knob's centre travels 6px inside each edge, matching the original.
+
 	local INSET = (Metrics.PickerKnob + 4) / 2 - 1
 	local function along(scale) return round(INSET - INSET * 2 * scale) end
 	local function fromPointer(position, origin, length)
@@ -2343,8 +2262,7 @@ function Window:_buildPicker()
 	local hueKnob = ringKnob(hue)
 
 	local alphaBar = new("Frame", { Bg = "Background", Position = Offset(pad + 1, alphaY + 1), Size = Offset(width - pad * 2 - 2, barW - 2), Radius = Metrics.Radius, Border = "Outline" }, body)
-	-- A CanvasGroup is the only container whose UICorner clips its children, so the square
-	-- checker cells stay inside the rounded ends.
+
 	local alphaClip = new("CanvasGroup", { Name = "AlphaClip", BackgroundTransparency = 0, BackgroundColor3 = Color3.new(1, 1, 1), Size = Dim2(1, 0, 1, 0), Radius = Metrics.Radius }, alphaBar)
 	for column = 0, 48 do
 		for row = 0, 2 do
@@ -2389,7 +2307,6 @@ function Window:_buildPicker()
 		if picker.Animation then picker.Animation:Set(target.Animation or "None", true) end
 	end
 
-	-- Each hit area overhangs its control so knobs resting on an edge can still be grabbed.
 	local function dragArea(area, knob, update)
 		local hit = new("TextButton", { Position = Offset(-6, -6), Size = Dim2(1, 12, 1, 12), ZIndex = 5 }, area)
 		hit.InputBegan:Connect(function(input)
@@ -2483,7 +2400,6 @@ function Window:_buildSearch()
 		return row
 	end
 
-	-- Rows are matched to results and reused, so a keystroke only touches what actually changed.
 	local function sync()
 		local text = box.Text
 		setText(title, text ~= "" and text or "Search")
@@ -2576,14 +2492,21 @@ function Window:SetVisible(visible)
 	if self.Visible == visible then return end
 	self.Visible = visible
 	self:CloseFloating()
-	self.ModalButton.Visible = visible
+	if not visible then
+		self:CloseSearch()
+		local focused = UserInputService:GetFocusedTextBox()
+		if focused and focused:IsDescendantOf(self.Screen) then
+			focused:ReleaseFocus()
+		end
+	end
+	self.ModalButton.Visible = visible and self.UseModal
 	if not self.Scale.Parent then
 		if not visible then self.Scale.Scale = 1 end
 		self.Scale.Parent = self.Holder
 	end
 	if visible then
 		animate(self.Scale, "Scale", 1, "Smooth", {
-			-- A UIScale is removed once idle so text is never resampled at rest.
+
 			Done = function()
 				if self.Visible then self.Scale.Parent = nil end
 			end,
@@ -2807,6 +2730,11 @@ function Window:BuildSettings(tab)
 	local menu = tab:Section({ Name = "Menu", Icon = "sliders-horizontal", Side = 2 })
 	local menuBind = menu:Keybind({ Name = "Menu Key", Default = self.MenuKey, NoSave = true })
 	menuBind.OnKeyChanged = function() self.MenuKey = menuBind.Key end
+	menu:Toggle({ Name = "Unlock Mouse (Modal)", Default = self.UseModal, NoSave = true, Callback = function(value)
+		self.UseModal = value
+		self.ModalButton.Modal = value
+		self.ModalButton.Visible = self.Visible and value
+	end })
 	menu:Toggle({ Name = "Watermark", Default = true, NoSave = true, Callback = function(value) self.Watermark.Visible = value end })
 	menu:Toggle({ Name = "Hotkey List", Default = true, NoSave = true, Callback = function(value) self.Hotkeys.Visible = value end })
 	menu:Dropdown({ Name = "Font", Options = FontOrder, Default = "Inter", NoSave = true, Callback = function(value) self:SetFont(value) end })
@@ -2823,6 +2751,7 @@ function Window:_buildWatermark(options)
 	local player = Players.LocalPlayer
 	local playerLabel = player and ("%s (@%s)"):format(player.DisplayName, player.Name) or "Guest"
 	local frame = new("Frame", { Bg = "Background", Size = Offset(276, 28), Radius = Metrics.FloatRadius, Border = "Outline", Active = true }, self.Screen)
+	new("Frame", { Bg = "Accent", Position = Offset(1, 6), Size = Offset(2, 16), Radius = FULL }, frame)
 	local function text(value, size, weight)
 		return label(frame, { Text = value, TextSize = size, Weight = weight, RowH = 28, W = 10 })
 	end
@@ -2834,7 +2763,7 @@ function Window:_buildWatermark(options)
 	local userIcon = makeIcon(frame, "user", 13, "Text", "Background")
 	local third = text(playerLabel, 11, Enum.FontWeight.SemiBold)
 	local function layout()
-		local x = Metrics.Pad
+		local x = 12
 		for _, entry in { { first, firstSep }, { second, secondSep } } do
 			local width = math.ceil(entry[1].TextBounds.X)
 			entry[1].Size = Offset(width + 1, 28)
@@ -2871,7 +2800,6 @@ function Window:_buildHotkeys()
 	self:_makeDraggable(head, holder)
 end
 
--- Everything anchored to the screen is placed at whole pixels, the main defence against blurry text.
 function Window:_placeOverlays()
 	local size = self.Screen.AbsoluteSize
 	if size.X <= 0 then return end
@@ -2932,7 +2860,7 @@ function Krypton.new(options)
 		ThemeRows = {}, HotkeyEntries = {}, HotkeyOrder = {}, NotifyStack = {}, Connections = {}, Jobs = {}, Moved = {}, PendingThemeKeys = {}, FlagOwners = {},
 		UnloadCallbacks = {}, Destroyed = false,
 		ThemeClock = 0, SidebarY = Metrics.FirstCategory, SidebarHasTabs = false, SidebarAfterCategory = false,
-		Visible = true, ThemeName = options.Theme or "Krypton", MenuKey = options.MenuKey or Enum.KeyCode.RightShift,
+		Visible = true, UseModal = options.Modal == true, ThemeName = options.Theme or "Krypton", MenuKey = options.MenuKey or Enum.KeyCode.RightShift,
 		LastPopupTime = 0, DropdownClosedAt = 0,
 	}, Window)
 	if type(options.OnUnload) == "function" then win:OnUnload(options.OnUnload) end
@@ -2954,19 +2882,43 @@ function Krypton.new(options)
 	addShadow(root, "Large")
 	win.Root = root
 	win.Fader = newFader(holder)
-	-- A Modal button frees the cursor from first-person camera lock while the menu is open.
-	win.ModalButton = new("TextButton", { Modal = true, Size = Offset(1, 1) }, holder)
+
+	win.ModalButton = new("TextButton", { Modal = win.UseModal, Visible = false, Size = Offset(1, 1) }, holder)
 
 	local sidebar = new("Frame", { Size = Dim2(0, Metrics.SidebarW, 1, 0) }, root)
 	win.Sidebar = sidebar
-	label(sidebar, { Text = win.Title, TextSize = 16, Weight = Enum.FontWeight.Bold, X = Metrics.Pad + 2, Y = 11, RowH = 28, W = Metrics.SidebarW - Metrics.Pad * 2, Truncate = Enum.TextTruncate.AtEnd })
+	local brandBase, brandSuffix = string.match(win.Title, "^(.-)(%.wtf)$")
+	if brandBase and brandBase ~= "" then
+		local titlePart = label(sidebar, { Text = brandBase, TextSize = 16, Weight = Enum.FontWeight.Bold, Y = 10, RowH = 28, W = Metrics.SidebarW })
+		local suffixPart = label(sidebar, { Fg = "Accent", Text = brandSuffix, TextSize = 16, Weight = Enum.FontWeight.Bold, Y = 10, RowH = 28, W = Metrics.SidebarW })
+		local titleY = titlePart.Position.Y.Offset
+		local function fitTitle()
+			local w1, w2 = math.ceil(titlePart.TextBounds.X), math.ceil(suffixPart.TextBounds.X)
+			local startX = floor((Metrics.SidebarW - (w1 + w2)) / 2)
+			titlePart.Size = Offset(w1 + 2, 28)
+			suffixPart.Size = Offset(w2 + 2, 28)
+			titlePart.Position = Offset(startX, titleY)
+			suffixPart.Position = Offset(startX + w1, titleY)
+		end
+		titlePart:GetPropertyChangedSignal("TextBounds"):Connect(fitTitle)
+		suffixPart:GetPropertyChangedSignal("TextBounds"):Connect(fitTitle)
+		fitTitle()
+	else
+		centeredLabel(sidebar, Metrics.SidebarW, { Text = win.Title, TextSize = 16, Weight = Enum.FontWeight.Bold, Y = 10, RowH = 28 })
+	end
+	local sep = new("Frame", { Bg = "Outline", Position = Offset(Metrics.Pad, 43), Size = Offset(Metrics.SidebarW - Metrics.Pad * 2, 1) }, sidebar)
+	new("UIGradient", { Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0), NumberSequenceKeypoint.new(0.8, 0), NumberSequenceKeypoint.new(1, 1),
+	}) }, sep)
+	new("Frame", { Bg = "Accent", Position = Offset(floor((Metrics.SidebarW - 26) / 2), 42), Size = Offset(26, 2), Radius = FULL }, sidebar)
 	local tabScroll = new("ScrollingFrame", {
-		Name = "Tabs", Position = Offset(0, 44), Size = Dim2(1, 0, 1, -(44 + Metrics.SearchH + Metrics.Pad * 2)),
+		Name = "Tabs", Position = Offset(0, 52), Size = Dim2(1, 0, 1, -(52 + Metrics.SearchH + Metrics.Pad * 2)),
 		ScrollBarThickness = 0, CanvasSize = Offset(0, 0), ClipsDescendants = true,
 		ScrollingEnabled = TouchOnly,
 	}, sidebar)
 	win.TabScroll = tabScroll
 	win.Indicator = new("Frame", { Bg = "Inline", Size = Offset(Metrics.TabW - 2, Metrics.TabH - 2), Radius = Metrics.PillRadius, Border = "Outline", Visible = false }, tabScroll)
+	new("Frame", { Bg = "Accent", Position = Offset(2, 6), Size = Offset(2, Metrics.TabH - 14), Radius = FULL }, win.Indicator)
 	local searchButton = new("TextButton", {
 		Position = Dim2(0, Metrics.Pad + 1, 1, -(Metrics.Pad + Metrics.SearchH) + 1), Size = Offset(Metrics.TabW - 2, Metrics.SearchH - 2), Radius = Metrics.PillRadius, Border = "Outline", BackgroundTransparency = 0,
 	}, sidebar)
@@ -3126,4 +3078,3 @@ function Krypton.new(options)
 end
 
 return Krypton
-
